@@ -1,13 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
-import { formatAxisMoney, formatMoney, formatSignedMoney } from "../lib/format";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  formatAxisMoney,
+  formatAxisPercent,
+  formatMoney,
+  formatPercentValue,
+  formatSignedMoney,
+  formatSignedPercentValue,
+} from "../lib/format";
 import type { Leg, StrategyMetrics } from "../lib/strategy";
-import { payoffAt, theoreticalAt } from "../lib/strategy";
+import { payoffAtDate, theoreticalAt } from "../lib/strategy";
+import { Icon } from "./Icon";
+
+export type PayoffUnit = "money" | "percent";
 
 interface PayoffChartProps {
   legs: Leg[];
   spot: number;
   days: number;
   metrics: StrategyMetrics;
+  unit: PayoffUnit;
 }
 
 interface CurvePoint {
@@ -25,7 +41,13 @@ function niceStep(range: number, count: number): number {
   return step * power;
 }
 
-export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
+export function PayoffChart({
+  legs,
+  spot,
+  days,
+  metrics,
+  unit,
+}: PayoffChartProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [narrow, setNarrow] = useState(
     () =>
@@ -33,6 +55,8 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
       window.matchMedia("(max-width: 640px)").matches,
   );
   const [low, high] = metrics.range;
+  const isPercent = unit === "percent";
+  const capital = metrics.capital > 0 ? metrics.capital : 1;
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 640px)");
@@ -54,7 +78,7 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
       const price = low + ((high - low) * i) / samples;
       points.push({
         price,
-        payoff: payoffAt(legs, price),
+        payoff: payoffAtDate(legs, price, days, days),
         theoretical: theoreticalAt(legs, price, days),
       });
     }
@@ -108,7 +132,30 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
   const hover = hoverIndex !== null ? curve[hoverIndex] : null;
   const hoverXPct = hover ? (xScale(hover.price) / W) * 100 : 0;
 
-  function handleMove(event: React.MouseEvent<SVGSVGElement>) {
+  const displayValue = (value: number) =>
+    isPercent ? (value / capital) * 100 : value;
+
+  const formatValue = (value: number, signed = false) => {
+    if (isPercent) {
+      const percent = displayValue(value);
+      return signed
+        ? formatSignedPercentValue(percent, 1)
+        : formatPercentValue(percent, 1);
+    }
+    return signed ? formatSignedMoney(value) : formatMoney(value);
+  };
+
+  const formatAxisValue = (value: number) =>
+    isPercent
+      ? formatAxisPercent(displayValue(value))
+      : formatAxisMoney(value);
+
+  const formatAlternate = (value: number) =>
+    isPercent
+      ? formatSignedMoney(value)
+      : formatSignedPercentValue(displayValue(value), 1);
+
+  function handleMove(event: ReactMouseEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     const svgX = ((event.clientX - rect.left) / rect.width) * W;
     if (svgX < PAD.left || svgX > W - PAD.right) {
@@ -122,11 +169,37 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
     setHoverIndex(Math.min(curve.length - 1, Math.max(0, index)));
   }
 
+  const maxProfitLabel =
+    metrics.maxProfit === null ? "Unlimited" : formatValue(metrics.maxProfit);
+  const maxLossLabel =
+    metrics.maxLoss === null ? "Unlimited" : formatValue(-metrics.maxLoss, true);
+
   return (
     <div className="chart-wrap">
+      <div className="chart-extremes">
+        <span className="extreme-pill profit">
+          <Icon name="target" size={13} />
+          <em>Max profit</em>
+          <strong>{maxProfitLabel}</strong>
+        </span>
+        <span className="extreme-pill loss">
+          <Icon name="shield" size={13} />
+          <em>Max loss</em>
+          <strong>{maxLossLabel}</strong>
+        </span>
+        {metrics.breakEvens.map((breakEven, index) => (
+          <span className="extreme-pill breakeven" key={`${breakEven}-${index}`}>
+            <Icon name="scale" size={13} />
+            <em>Break-even</em>
+            <strong>{formatMoney(breakEven)}</strong>
+          </span>
+        ))}
+      </div>
+
       <div className="chart-legend">
         <span>
           <i className="legend-swatch profit" /> P/L at expiration
+          {isPercent ? ` (% of ${metrics.capitalLabel})` : ""}
         </span>
         <span>
           <i className="legend-swatch theoretical" /> Theoretical value today
@@ -143,7 +216,9 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
           onMouseMove={handleMove}
           onMouseLeave={() => setHoverIndex(null)}
           role="img"
-          aria-label="Options strategy payoff diagram"
+          aria-label={`Options strategy payoff diagram in ${
+            isPercent ? "percent of capital at risk" : "dollars"
+          }`}
         >
           <defs>
             <clipPath id="profit-clip">
@@ -182,7 +257,7 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
                 textAnchor="end"
                 className="axis-label"
               >
-                {formatAxisMoney(tick)}
+                {formatAxisValue(tick)}
               </text>
             </g>
           ))}
@@ -240,7 +315,9 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
                 cy={zeroY}
                 r={4}
                 className="breakeven-dot"
-              />
+              >
+                <title>{`Break-even ${formatMoney(breakEven)}`}</title>
+              </circle>
             </g>
           ))}
 
@@ -294,8 +371,11 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
                   hover.payoff >= 0 ? "text-profit" : "text-loss"
                 }
               >
-                {formatSignedMoney(hover.payoff)}
+                {formatValue(hover.payoff, true)}
               </strong>
+            </div>
+            <div className="tooltip-alt">
+              {formatAlternate(hover.payoff)}
             </div>
             <div className="tooltip-row">
               <span>Today</span>
@@ -304,8 +384,11 @@ export function PayoffChart({ legs, spot, days, metrics }: PayoffChartProps) {
                   hover.theoretical >= 0 ? "text-profit" : "text-loss"
                 }
               >
-                {formatSignedMoney(hover.theoretical)}
+                {formatValue(hover.theoretical, true)}
               </strong>
+            </div>
+            <div className="tooltip-alt">
+              {formatAlternate(hover.theoretical)}
             </div>
           </div>
         )}

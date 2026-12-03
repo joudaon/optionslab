@@ -4,7 +4,19 @@ import {
   type Chain,
 } from "../lib/market";
 import type { Leg, LegAction, LegType } from "../lib/strategy";
-import { PRESETS } from "../lib/strategy";
+import { BUILD_GROUPS, PRESETS, optionPremium } from "../lib/strategy";
+
+const PRESET_GROUPS = BUILD_GROUPS.flatMap(({ level, groups }) =>
+  groups
+    .map((group) => ({
+      key: `${level}-${group}`,
+      label: `${level} · ${group}`,
+      presets: PRESETS.filter(
+        (preset) => preset.level === level && preset.group === group,
+      ),
+    }))
+    .filter((group) => group.presets.length > 0),
+);
 
 interface StrategyBuilderProps {
   chain: Chain;
@@ -48,7 +60,7 @@ export function StrategyBuilder({
     onLegChange(leg.id, {
       type,
       strike: quote.strike,
-      premium: quote.mid,
+      premium: optionPremium(chain, quote, leg.daysOffset ?? 0),
       iv: quote.iv,
     });
   }
@@ -58,7 +70,7 @@ export function StrategyBuilder({
     const quote = findQuote(chain, leg.type, strike);
     onLegChange(leg.id, {
       strike: quote.strike,
-      premium: quote.mid,
+      premium: optionPremium(chain, quote, leg.daysOffset ?? 0),
       iv: quote.iv,
     });
   }
@@ -80,10 +92,14 @@ export function StrategyBuilder({
           onChange={(event) => onPresetChange(event.target.value)}
           aria-label="Strategy preset"
         >
-          {PRESETS.map((preset) => (
-            <option key={preset.id} value={preset.id}>
-              {preset.name}
-            </option>
+          {PRESET_GROUPS.map((group) => (
+            <optgroup key={group.key} label={group.label}>
+              {group.presets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
           {isCustom && <option value="custom">Custom strategy</option>}
         </select>
@@ -163,11 +179,15 @@ export function StrategyBuilder({
             <input
               type="number"
               min={1}
+              max={10000}
               step={leg.type === "stock" ? 100 : 1}
               value={leg.quantity}
               onChange={(event) =>
                 onLegChange(leg.id, {
-                  quantity: Math.max(1, Number(event.target.value) || 1),
+                  quantity: Math.min(
+                    10000,
+                    Math.max(1, Number(event.target.value) || 1),
+                  ),
                 })
               }
               aria-label="Quantity"
@@ -178,19 +198,33 @@ export function StrategyBuilder({
               <input
                 type="number"
                 min={0}
+                max={1000000}
                 step={0.01}
                 value={leg.premium}
                 onChange={(event) =>
                   onLegChange(leg.id, {
-                    premium: Math.max(0, Number(event.target.value) || 0),
+                    premium: Math.min(
+                      1000000,
+                      Math.max(0, Number(event.target.value) || 0),
+                    ),
                   })
                 }
                 aria-label="Entry premium"
               />
             </div>
 
-            <span className="iv-value">
+            <span
+              className="iv-value"
+              title={
+                leg.daysOffset
+                  ? `This leg expires ${leg.daysOffset} days after the selected expiration`
+                  : undefined
+              }
+            >
               {leg.type === "stock" ? "—" : `${(leg.iv * 100).toFixed(0)}%`}
+              {leg.daysOffset ? (
+                <em className="expiry-flag">+{leg.daysOffset}D</em>
+              ) : null}
             </span>
 
             <button

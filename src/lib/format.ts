@@ -55,3 +55,21 @@ export function formatSignedPercent(value: number): string {
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(2)}%`;
 }
+
+/** Formats a value that is already expressed in percentage points. */
+export function formatPercentValue(value: number, digits = 1): string {
+  return `${value.toFixed(digits)}%`;
+}
+
+/** Formats a percentage-point value with an explicit plus sign for gains. */
+export function formatSignedPercentValue(value: number, digits = 1): string {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(digits)}%`;
+}
+
+export function formatAxisPercent(value: number): string {
+  if (Math.abs(value) >= 1000) {
+    return `${(value / 1000).toFixed(1)}k%`;
+  }
+  return `${Math.round(value)}%`;
+}

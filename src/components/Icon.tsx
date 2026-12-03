@@ -26,7 +26,11 @@ export type IconName =
   | "spark"
   | "info"
   | "scale"
-  | "contract";
+  | "contract"
+  | "build"
+  | "table"
+  | "chevron-down"
+  | "close";
 
 interface IconProps {
   name: IconName;
@@ -189,6 +193,23 @@ export function Icon({ name, size = 20, className }: IconProps) {
         <>
           <path d="M6 3h9l4 4v14H6V3Z" />
           <path d="M14 3v5h5M9 12h6M9 16h6" />
+        </>
+      )}
+      {name === "build" && (
+        <>
+          <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+        </>
+      )}
+      {name === "table" && (
+        <>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 10h18M3 15h18M9 4v16M15 4v16" />
+        </>
+      )}
+      {name === "chevron-down" && <path d="m6 9 6 6 6-6" />}
+      {name === "close" && (
+        <>
+          <path d="M6 6l12 12M18 6 6 18" />
         </>
       )}
     </svg>

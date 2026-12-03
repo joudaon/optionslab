@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { BuildMenu } from "./components/BuildMenu";
 import { Icon } from "./components/Icon";
 import { LearnPage } from "./components/LearnPage";
 import { MetricsGrid } from "./components/MetricsGrid";
 import { OptionChain } from "./components/OptionChain";
-import { PayoffChart } from "./components/PayoffChart";
+import { PayoffChart, type PayoffUnit } from "./components/PayoffChart";
+import { PayoffTable } from "./components/PayoffTable";
 import { StrategyBuilder } from "./components/StrategyBuilder";
 import {
   formatMoney,
@@ -42,6 +44,8 @@ export default function App() {
   const [legs, setLegs] = useState<Leg[]>(() =>
     buildPreset(INITIAL_PRESET, initialChain),
   );
+  const [chartView, setChartView] = useState<"chart" | "table">("chart");
+  const [chartUnit, setChartUnit] = useState<PayoffUnit>("money");
 
   const info = SYMBOLS[symbolIndex];
   const chain = useMemo(() => generateChain(info, days), [info, days]);
@@ -87,6 +91,11 @@ export default function App() {
     setLegs(buildPreset(id, chain));
   }
 
+  function applyPreset(id: string) {
+    if (view === "learn") openSimulator();
+    selectPreset(id);
+  }
+
   function addLeg(
     type: "call" | "put" | "stock",
     action: LegAction,
@@ -106,7 +115,23 @@ export default function App() {
   function updateLeg(id: string, patch: Partial<Leg>) {
     setPresetId("custom");
     setLegs((current) =>
-      current.map((leg) => (leg.id === id ? { ...leg, ...patch } : leg)),
+      current.map((leg) => {
+        if (leg.id !== id) return leg;
+        const next = { ...leg, ...patch };
+        if (typeof next.quantity === "number") {
+          next.quantity = Math.min(
+            10000,
+            Math.max(1, Number.isFinite(next.quantity) ? next.quantity : 1),
+          );
+        }
+        if (typeof next.premium === "number") {
+          next.premium = Math.min(
+            1000000,
+            Math.max(0, Number.isFinite(next.premium) ? next.premium : 0),
+          );
+        }
+        return next;
+      }),
     );
   }
 
@@ -166,6 +191,12 @@ export default function App() {
           </div>
           <span className="beta-badge">BETA</span>
         </div>
+
+        <BuildMenu
+          chain={chain}
+          activePresetId={presetId}
+          onSelect={applyPreset}
+        />
 
         {view === "simulator" ? (
           <nav className="symbol-tabs" aria-label="Underlying symbols">
@@ -273,27 +304,79 @@ export default function App() {
                 Profit and loss at expiration vs. today&apos;s theoretical value
               </p>
             </div>
-            <div className="chart-stats">
-              <div>
-                <span>Spot</span>
-                <strong>{formatMoney(info.spot)}</strong>
+            <div className="chart-head-tools">
+              <div className="chart-controls">
+                <div className="segmented" role="group" aria-label="Payoff view">
+                  <button
+                    className={chartView === "chart" ? "active" : ""}
+                    onClick={() => setChartView("chart")}
+                    aria-pressed={chartView === "chart"}
+                  >
+                    <Icon name="chart" size={12} />
+                    Chart
+                  </button>
+                  <button
+                    className={chartView === "table" ? "active" : ""}
+                    onClick={() => setChartView("table")}
+                    aria-pressed={chartView === "table"}
+                  >
+                    <Icon name="table" size={12} />
+                    Table
+                  </button>
+                </div>
+                {chartView === "chart" && (
+                  <div className="segmented" role="group" aria-label="Payoff units">
+                    <button
+                      className={chartUnit === "money" ? "active" : ""}
+                      onClick={() => setChartUnit("money")}
+                      aria-pressed={chartUnit === "money"}
+                      title="Show P/L in dollars"
+                    >
+                      $
+                    </button>
+                    <button
+                      className={chartUnit === "percent" ? "active" : ""}
+                      onClick={() => setChartUnit("percent")}
+                      aria-pressed={chartUnit === "percent"}
+                      title={`Show P/L as % of ${metrics.capitalLabel}`}
+                    >
+                      %
+                    </button>
+                  </div>
+                )}
               </div>
-              <div>
-                <span>DTE</span>
-                <strong>{days}</strong>
-              </div>
-              <div>
-                <span>Legs</span>
-                <strong>{legs.length}</strong>
+              <div className="chart-stats">
+                <div>
+                  <span>Spot</span>
+                  <strong>{formatMoney(info.spot)}</strong>
+                </div>
+                <div>
+                  <span>DTE</span>
+                  <strong>{days}</strong>
+                </div>
+                <div>
+                  <span>Legs</span>
+                  <strong>{legs.length}</strong>
+                </div>
               </div>
             </div>
           </div>
-          <PayoffChart
-            legs={legs}
-            spot={info.spot}
-            days={days}
-            metrics={metrics}
-          />
+          {chartView === "chart" ? (
+            <PayoffChart
+              legs={legs}
+              spot={info.spot}
+              days={days}
+              metrics={metrics}
+              unit={chartUnit}
+            />
+          ) : (
+            <PayoffTable
+              legs={legs}
+              spot={info.spot}
+              days={days}
+              metrics={metrics}
+            />
+          )}
         </section>
 
         <OptionChain chain={chain} onAddLeg={addLeg} />

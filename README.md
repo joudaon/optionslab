@@ -9,12 +9,15 @@ An interactive options strategy simulator inspired by [OptionStrat](https://opti
 - **Options 101 tutorial**: a dedicated view in the header explaining calls, puts, the four basic positions with a house-buying example, the Greeks, beta, implied volatility and FAQs.
 - **Option chain** for AAPL, SPY, NVDA, TSLA, MSFT and AMZN across 6 expirations, with strikes, bid/ask, last, implied volatility, delta, volume and open interest.
 - **Black-Scholes pricing** with an implied-volatility smile/skew, generating consistent premiums and greeks (`delta`, `gamma`, `theta`, `vega`, `rho`) for every contract.
-- **Strategy presets**: Bull Call Spread, Long Call, Long Put, Bear Put Spread, Covered Call, Collar, Iron Condor, Long Straddle, Short Strangle and Call Butterfly.
-- **Custom strategies**: add, edit and remove option or stock legs; change side, strike, quantity and entry premium.
-- **Interactive payoff diagram**: expiration P/L, today's theoretical value, spot, break-even markers and a hover tooltip.
-- **Risk metrics**: max profit, max loss, break-even, probability of profit, net cash flow and risk/reward.
-- **Responsive dark UI** designed for desktop and mobile.
+- **Build menu with 58 strategies**: a top-level **Build** library grouped by experience level (Novice, Intermediate, Advanced, Expert) and strategy family (basic, income, credit spreads, neutral, calendars, ratio spreads, synthetic, arbitrage and more). Hovering a strategy shows a live mini payoff preview before you apply it.
+- **Calendar and diagonal support**: longer-dated legs carry a `+30D` badge and are priced with Black-Scholes at the front expiration, so term-structure strategies behave correctly.
+- **Custom strategies**: add, edit and remove option or stock legs; change side, strike, quantity and entry premium. Quantity and premium inputs are clamped to safe ranges.
+- **Interactive payoff diagram**: expiration P/L, today's theoretical value, spot, break-even markers and a hover tooltip. Toggle between **dollars** and **percent of capital at risk**.
+- **Payoff table view**: the same curve as a scrollable table with underlying price, move, expiration P/L and today's theoretical P/L — each shown in both dollars and percent.
+- **Risk metrics**: max profit, max loss, break-even, probability of profit, net cash flow and risk/reward, each with a labeled icon.
+- **Responsive dark UI** designed for desktop and mobile, including a compact Build library on small screens.
 - **No backend required**: everything runs in the browser with deterministic demo data.
+- **Hardened static deployment**: strict Content-Security-Policy and companion security headers, `server_tokens off`, and a dependency-free nginx runtime. See [`SECURITY.md`](./SECURITY.md).
 
 ## Run with Docker
 
@@ -63,12 +66,14 @@ docker run --rm -p 8080:80 optionslab
 
 1. Pick an underlying from the top navigation.
 2. Choose an expiration.
-3. Select a preset from the **Strategy Builder** dropdown, or build a custom position:
+3. Open the **Build** menu in the header to browse the strategy library by level and family. Hover a strategy to see a mini payoff preview, then click to apply it.
+4. Or build a custom position:
    - Click the `+` next to a call or put in the option chain to **buy** it.
    - Hold `Shift` and click `+` to **sell** it.
    - Edit side, instrument, strike, quantity or entry premium directly in the leg editor.
-4. Hover over the payoff chart to inspect the P/L at any underlying price.
-5. Review max profit, max loss, break-evens, probability of profit and risk/reward in the **Risk Profile** panel.
+5. Use the **Chart / Table** switch to view the payoff as a diagram or as a table, and the **$ / %** switch to show P/L in dollars or as a percent of capital at risk.
+6. Hover over the payoff chart to inspect the P/L at any underlying price.
+7. Review max profit, max loss, break-evens, probability of profit and risk/reward in the **Risk Profile** panel.
 
 Click **Learn options** in the header (or open `/#learn`) for the Options 101 tutorial.
 
@@ -88,15 +93,19 @@ Click **Learn options** in the header (or open `/#learn`) for the Options 101 tu
 ├── Dockerfile
 ├── docker-compose.yml
 ├── nginx.conf
+├── SECURITY.md
 ├── src/
 │   ├── components/
-│   │   ├── MetricsGrid.tsx      # Risk dashboard
+│   │   ├── BuildMenu.tsx        # Grouped strategy library with hover previews
+│   │   ├── StrategyPreview.tsx  # Mini payoff chart for the Build menu
+│   │   ├── MetricsGrid.tsx      # Risk dashboard with metric icons
 │   │   ├── OptionChain.tsx      # Interactive option chain
-│   │   ├── PayoffChart.tsx      # SVG payoff diagram
+│   │   ├── PayoffChart.tsx      # SVG payoff diagram (money / percent)
+│   │   ├── PayoffTable.tsx      # Payoff table (money and percent)
 │   │   └── StrategyBuilder.tsx  # Presets and leg editor
 │   ├── lib/
 │   │   ├── blackScholes.ts      # Pricing and greeks
-│   │   ├── format.ts            # Number/currency formatting
+│   │   ├── format.ts            # Number/currency/percent formatting
 │   │   ├── market.ts            # Symbols, expirations and simulated chains
 │   │   └── strategy.ts          # Legs, presets, payoff and metrics
 │   ├── App.tsx

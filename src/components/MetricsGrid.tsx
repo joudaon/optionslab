@@ -1,8 +1,29 @@
+import type { ReactNode } from "react";
 import { formatMoney, formatPercent } from "../lib/format";
 import type { StrategyMetrics } from "../lib/strategy";
+import { Icon, type IconName } from "./Icon";
 
 interface MetricsGridProps {
   metrics: StrategyMetrics;
+}
+
+function MetricLabel({
+  icon,
+  children,
+  tone,
+}: {
+  icon: IconName;
+  children: ReactNode;
+  tone?: "profit" | "loss" | "neutral" | "accent";
+}) {
+  return (
+    <span className="metric-label-row">
+      <span className={`metric-icon ${tone ?? "neutral"}`}>
+        <Icon name={icon} size={13} />
+      </span>
+      <span className="metric-label">{children}</span>
+    </span>
+  );
 }
 
 export function MetricsGrid({ metrics }: MetricsGridProps) {
@@ -31,7 +52,9 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
 
       <div className="metric-grid">
         <article className="metric-card profit">
-          <span className="metric-label">Max profit</span>
+          <MetricLabel icon="target" tone="profit">
+            Max profit
+          </MetricLabel>
           <strong className="metric-value">
             {metrics.maxProfit === null
               ? "Unlimited"
@@ -45,7 +68,9 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
         </article>
 
         <article className="metric-card loss">
-          <span className="metric-label">Max loss</span>
+          <MetricLabel icon="shield" tone="loss">
+            Max loss
+          </MetricLabel>
           <strong className="metric-value">
             {metrics.maxLoss === null
               ? "Unlimited"
@@ -59,13 +84,17 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
         </article>
 
         <article className="metric-card">
-          <span className="metric-label">Break-even</span>
+          <MetricLabel icon="scale" tone="accent">
+            Break-even
+          </MetricLabel>
           <strong className="metric-value small">{breakEvens}</strong>
           <span className="metric-sub">Underlying price at 0 P/L</span>
         </article>
 
         <article className="metric-card">
-          <span className="metric-label">Prob. of profit</span>
+          <MetricLabel icon="spark" tone="accent">
+            Prob. of profit
+          </MetricLabel>
           <strong className="metric-value">
             {formatPercent(metrics.pop, 1)}
           </strong>
@@ -75,7 +104,9 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
         </article>
 
         <article className="metric-card">
-          <span className="metric-label">Net cash flow</span>
+          <MetricLabel icon="coin" tone="neutral">
+            Net cash flow
+          </MetricLabel>
           <strong
             className={`metric-value small ${
               metrics.netCash > 0 ? "text-profit" : metrics.netCash < 0 ? "text-loss" : ""
@@ -87,7 +118,9 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
         </article>
 
         <article className="metric-card">
-          <span className="metric-label">Risk / reward</span>
+          <MetricLabel icon="chart" tone="neutral">
+            Risk / reward
+          </MetricLabel>
           <strong className="metric-value">
             {metrics.riskReward === null
               ? "—"
