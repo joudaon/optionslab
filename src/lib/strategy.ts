@@ -435,7 +435,7 @@ export const PRESETS: Preset[] = [
     name: "Collar",
     level: "Intermediate",
     group: "Other",
-    category: "Neutral",
+    category: "Bullish",
     description:
       "Own shares, buy a protective put and sell a call to finance the hedge.",
     build: (chain) => [

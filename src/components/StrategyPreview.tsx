@@ -11,6 +11,8 @@ import {
 interface StrategyPreviewProps {
   preset: Preset;
   chain: Chain;
+  /** Adds Profit/Loss and stock-price labels plus strike markers. */
+  detailed?: boolean;
 }
 
 interface PreviewPoint {
@@ -20,20 +22,26 @@ interface PreviewPoint {
 }
 
 /**
- * A compact, axis-free payoff preview used in the strategy library hover
- * card. It intentionally reuses the same payoff engine as the main chart so
- * calendars, ratios and stock legs preview accurately.
+ * A compact payoff preview used in the strategy library hover card. It
+ * intentionally reuses the same payoff engine as the main chart so calendars,
+ * ratios and stock legs preview accurately.
  */
-export function StrategyPreview({ preset, chain }: StrategyPreviewProps) {
+export function StrategyPreview({
+  preset,
+  chain,
+  detailed = false,
+}: StrategyPreviewProps) {
   const legs = useMemo(() => buildPreset(preset.id, chain), [preset.id, chain]);
   const metrics = useMemo(
     () => calculateMetrics(legs, chain.spot, chain.days, 0.3),
     [legs, chain.spot, chain.days],
   );
 
-  const W = 280;
-  const H = 132;
-  const PAD = { top: 12, right: 10, bottom: 16, left: 10 };
+  const W = detailed ? 360 : 280;
+  const H = detailed ? 190 : 132;
+  const PAD = detailed
+    ? { top: 20, right: 14, bottom: 30, left: 36 }
+    : { top: 12, right: 10, bottom: 16, left: 10 };
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const [low, high] = metrics.range;
@@ -62,6 +70,18 @@ export function StrategyPreview({ preset, chain }: StrategyPreviewProps) {
     max += padding;
     return { yMin: min, yMax: max };
   }, [curve]);
+
+  const strikes = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          legs.filter((leg) => leg.type !== "stock").map((leg) => leg.strike),
+        ),
+      )
+        .sort((a, b) => a - b)
+        .slice(0, 3),
+    [legs],
+  );
 
   const xScale = (price: number) =>
     PAD.left + ((price - low) / (high - low)) * plotW;
@@ -95,6 +115,53 @@ export function StrategyPreview({ preset, chain }: StrategyPreviewProps) {
       </defs>
 
       <path d={areaPath} fill="url(#mini-fill)" />
+
+      {detailed && (
+        <>
+          <text
+            x={6}
+            y={PAD.top + 7}
+            className="mini-axis-label profit"
+          >
+            Profit
+          </text>
+          <text
+            x={6}
+            y={H - PAD.bottom - 2}
+            className="mini-axis-label loss"
+          >
+            Loss
+          </text>
+          <text
+            x={W - PAD.right}
+            y={H - 8}
+            textAnchor="end"
+            className="mini-axis-label price"
+          >
+            Stock price
+          </text>
+          {strikes.map((strike, index) => (
+            <g key={strike}>
+              <line
+                x1={xScale(strike)}
+                x2={xScale(strike)}
+                y1={PAD.top}
+                y2={H - PAD.bottom}
+                className="mini-strike"
+              />
+              <text
+                x={xScale(strike)}
+                y={H - PAD.bottom + 13}
+                textAnchor="middle"
+                className="mini-strike-label"
+              >
+                {String.fromCharCode(65 + index)}
+              </text>
+            </g>
+          ))}
+        </>
+      )}
+
       <line
         x1={PAD.left}
         x2={W - PAD.right}
