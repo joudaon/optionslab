@@ -1,0 +1,196 @@
+export type IconName =
+  | "book"
+  | "arrow-left"
+  | "arrow-right"
+  | "home"
+  | "call"
+  | "put"
+  | "target"
+  | "calendar"
+  | "coin"
+  | "clock"
+  | "shield"
+  | "trend-up"
+  | "trend-down"
+  | "delta"
+  | "gamma"
+  | "theta"
+  | "vega"
+  | "rho"
+  | "beta"
+  | "volatility"
+  | "question"
+  | "check"
+  | "alert"
+  | "chart"
+  | "spark"
+  | "info"
+  | "scale"
+  | "contract";
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+  className?: string;
+}
+
+export function Icon({ name, size = 20, className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === "book" && (
+        <>
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" />
+          <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
+        </>
+      )}
+      {name === "arrow-left" && (
+        <>
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </>
+      )}
+      {name === "arrow-right" && (
+        <>
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </>
+      )}
+      {name === "home" && (
+        <>
+          <path d="m3 11 9-8 9 8" />
+          <path d="M5 10v10h14V10" />
+          <path d="M9 20v-6h6v6" />
+        </>
+      )}
+      {name === "call" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 15 15 9" />
+          <path d="M10 9h5v5" />
+        </>
+      )}
+      {name === "put" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9 15 15" />
+          <path d="M10 15h5v-5" />
+        </>
+      )}
+      {name === "target" && (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </>
+      )}
+      {name === "calendar" && (
+        <>
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M8 3v4M16 3v4M3 11h18" />
+        </>
+      )}
+      {name === "coin" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v10" />
+          <path d="M14.5 9.5c0-1.1-1.1-2-2.5-2s-2.5.9-2.5 2 1.1 1.8 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2-2.5-.9-2.5-2" />
+        </>
+      )}
+      {name === "clock" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </>
+      )}
+      {name === "shield" && (
+        <>
+          <path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" />
+          <path d="m9 12 2 2 4-4" />
+        </>
+      )}
+      {name === "trend-up" && (
+        <>
+          <path d="m3 17 6-6 4 4 8-8" />
+          <path d="M15 7h6v6" />
+        </>
+      )}
+      {name === "trend-down" && (
+        <>
+          <path d="m3 7 6 6 4-4 8 8" />
+          <path d="M15 17h6v-6" />
+        </>
+      )}
+      {name === "delta" && <path d="M12 4 21 20H3L12 4Z" />}
+      {name === "gamma" && <path d="M4 19c4 0 4-14 8-14s4 14 8 14" />}
+      {name === "theta" && (
+        <>
+          <path d="M6 3h12M6 21h12" />
+          <path d="M8 3c0 4 4 5 4 9s-4 5-4 9M16 3c0 4-4 5-4 9s4 5 4 9" />
+        </>
+      )}
+      {name === "vega" && (
+        <path d="M3 14c2-6 4-6 6 0s4 6 6 0 4-6 6 0" />
+      )}
+      {name === "rho" && (
+        <>
+          <path d="M19 5 5 19" />
+          <circle cx="7.5" cy="7.5" r="2.5" />
+          <circle cx="16.5" cy="16.5" r="2.5" />
+        </>
+      )}
+      {name === "beta" && <path d="M2 12h4l2-7 4 14 2-7h8" />}
+      {name === "volatility" && <path d="m13 2-8 12h6l-1 8 8-12h-6l1-8Z" />}
+      {name === "question" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5" />
+          <path d="M12 17h.01" />
+        </>
+      )}
+      {name === "check" && <path d="m5 12 4 4L19 6" />}
+      {name === "alert" && (
+        <>
+          <path d="M12 3 2.5 20h19L12 3Z" />
+          <path d="M12 9v5M12 17h.01" />
+        </>
+      )}
+      {name === "chart" && (
+        <>
+          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+        </>
+      )}
+      {name === "spark" && (
+        <path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z" />
+      )}
+      {name === "info" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </>
+      )}
+      {name === "scale" && (
+        <>
+          <path d="M12 3v18M5 6h14" />
+          <path d="M5 6 2 14h6L5 6ZM19 6l-3 8h6l-3-8Z" />
+        </>
+      )}
+      {name === "contract" && (
+        <>
+          <path d="M6 3h9l4 4v14H6V3Z" />
+          <path d="M14 3v5h5M9 12h6M9 16h6" />
+        </>
+      )}
+    </svg>
+  );
+}

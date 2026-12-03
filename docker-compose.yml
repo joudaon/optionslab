@@ -1,0 +1,10 @@
+services:
+  optionslab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: optionslab:latest
+    container_name: optionslab
+    ports:
+      - "8080:80"
+    restart: unless-stopped
