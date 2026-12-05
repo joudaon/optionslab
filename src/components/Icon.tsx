@@ -29,10 +29,12 @@ export type IconName =
   | "contract"
   | "build"
   | "table"
+  | "percent"
   | "chevron-down"
   | "close"
   | "sun"
   | "moon"
+  | "settings"
   | "flag-en"
   | "flag-es";
 
@@ -175,7 +177,9 @@ export function Icon({ name, size = 20, className }: IconProps) {
       )}
       {name === "chart" && (
         <>
-          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+          <path d="M4 4v16h16" />
+          <path d="m7 15 3-4 3 2 5-6" />
+          <circle cx="18" cy="7" r="1" fill="currentColor" stroke="none" />
         </>
       )}
       {name === "spark" && (
@@ -206,8 +210,15 @@ export function Icon({ name, size = 20, className }: IconProps) {
       )}
       {name === "table" && (
         <>
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M3 10h18M3 15h18M9 4v16M15 4v16" />
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+          <path d="M3.5 9h17M9 9v10.5M14.5 9v10.5" />
+        </>
+      )}
+      {name === "percent" && (
+        <>
+          <path d="m19 5-14 14" />
+          <circle cx="7.5" cy="7.5" r="2.5" />
+          <circle cx="16.5" cy="16.5" r="2.5" />
         </>
       )}
       {name === "chevron-down" && <path d="m6 9 6 6 6-6" />}
@@ -224,6 +235,12 @@ export function Icon({ name, size = 20, className }: IconProps) {
       )}
       {name === "moon" && (
         <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+      )}
+      {name === "settings" && (
+        <>
+          <circle cx="12" cy="12" r="3" />
+          <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7Z" transform="translate(-1 -1)" />
+        </>
       )}
       {name === "flag-en" && (
         <>

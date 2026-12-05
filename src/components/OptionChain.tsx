@@ -7,6 +7,7 @@ import {
 import { useSettings } from "../lib/i18n";
 import { nearestStrike, type Chain, type Quote } from "../lib/market";
 import type { LegAction } from "../lib/strategy";
+import { Icon } from "./Icon";
 
 interface OptionChainProps {
   chain: Chain;
@@ -38,6 +39,7 @@ function quoteFor(chain: Chain, type: "call" | "put", strike: number): Quote {
 export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
   const { t } = useSettings();
   const [filter, setFilter] = useState<StrikeFilter>("10");
+  const [selectedSide, setSelectedSide] = useState<LegAction>("buy");
   const atm = nearestStrike(chain, chain.spot);
 
   const rows = useMemo(() => {
@@ -83,8 +85,29 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
               {t("chain.all")}
             </button>
           </div>
+          <div
+            className="segmented chain-action-toggle"
+            role="group"
+            aria-label={t("chain.actionAria")}
+          >
+            <button
+              className={selectedSide === "buy" ? "active" : ""}
+              onClick={() => setSelectedSide("buy")}
+              aria-pressed={selectedSide === "buy"}
+            >
+              {t("chain.buySide")}
+            </button>
+            <button
+              className={`chain-sell-choice ${selectedSide === "sell" ? "active" : ""}`}
+              onClick={() => setSelectedSide("sell")}
+              aria-pressed={selectedSide === "sell"}
+            >
+              <Icon name="coin" size={13} />
+              <span>{t("chain.sellAndCollect")}</span>
+            </button>
+          </div>
           <span className="chain-hint">
-            <kbd>+</kbd> {t("chain.hint")}
+            {t("chain.hint")}
           </span>
           <span className="chain-swipe">{t("chain.swipe")}</span>
         </div>
@@ -131,12 +154,21 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
                 <tr key={strike} className={isAtm ? "atm-row" : ""}>
                   <td className="add-cell">
                     <button
-                      className="add-btn call"
-                      title={t("chain.buyCallTitle")}
+                      className={`add-btn call ${selectedSide === "sell" ? "sell" : ""}`}
+                      title={t(
+                        selectedSide === "sell"
+                          ? "chain.sellCallTitle"
+                          : "chain.buyCallTitle",
+                      )}
+                      aria-label={t(
+                        selectedSide === "sell"
+                          ? "chain.sellCallTitle"
+                          : "chain.buyCallTitle",
+                      )}
                       onClick={(event) =>
                         onAddLeg(
                           "call",
-                          event.shiftKey ? "sell" : "buy",
+                          event.shiftKey ? "sell" : selectedSide,
                           strike,
                         )
                       }
@@ -198,12 +230,21 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
                   </td>
                   <td className="add-cell">
                     <button
-                      className="add-btn put"
-                      title={t("chain.buyPutTitle")}
+                      className={`add-btn put ${selectedSide === "sell" ? "sell" : ""}`}
+                      title={t(
+                        selectedSide === "sell"
+                          ? "chain.sellPutTitle"
+                          : "chain.buyPutTitle",
+                      )}
+                      aria-label={t(
+                        selectedSide === "sell"
+                          ? "chain.sellPutTitle"
+                          : "chain.buyPutTitle",
+                      )}
                       onClick={(event) =>
                         onAddLeg(
                           "put",
-                          event.shiftKey ? "sell" : "buy",
+                          event.shiftKey ? "sell" : selectedSide,
                           strike,
                         )
                       }

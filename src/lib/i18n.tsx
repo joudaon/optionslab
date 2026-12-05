@@ -47,6 +47,8 @@ const en: Dictionary = {
   "app.payoffTitle": "Payoff Diagram",
   "app.payoffSub":
     "Profit and loss at expiration vs. today's theoretical value",
+  "app.payoffTableTitle": "Payoff Heatmap",
+  "app.payoffTableSub": "Profit and loss by underlying price and trading day",
   "app.payoffView": "Payoff view",
   "app.chart": "Chart",
   "app.table": "Table",
@@ -91,6 +93,12 @@ const en: Dictionary = {
   "build.limitedLoss": "Limited Loss",
   "build.unlimitedLoss": "Unlimited Loss",
 
+  // --------------------------------------------------------------- Learn page
+  "learn.searchLabel": "Search the guide",
+  "learn.searchPlaceholder": "Try “spot”, “premium” or “delta”",
+  "learn.searchMatches": "Matches: {count}",
+  "learn.searchNoResults": "No matches. Try another term.",
+
   // --------------------------------------------------------------- Categories
   "category.bullish": "Bullish",
   "category.bearish": "Bearish",
@@ -100,8 +108,6 @@ const en: Dictionary = {
   // ------------------------------------------------------------- Strategy UI
   "builder.title": "Strategy Builder",
   "builder.sub": "Build, compare and stress-test a position",
-  "builder.presetAria": "Strategy preset",
-  "builder.custom": "Custom strategy",
   "builder.customDesc": "Custom position built from the option chain.",
   "builder.side": "Side",
   "builder.instrument": "Instrument",
@@ -109,10 +115,16 @@ const en: Dictionary = {
   "builder.qty": "Qty",
   "builder.entry": "Premium",
   "builder.iv": "IV",
-  "builder.pay": "Pay {value}",
-  "builder.receive": "Receive {value}",
-  "builder.payTitle": "You pay {value} in premium",
-  "builder.receiveTitle": "You receive {value} in premium",
+  "builder.pay": "Premium paid: {value}",
+  "builder.receive": "Premium received: {value}",
+  "builder.payTitle":
+    "You pay {value} in option premium (premium per share × 100 shares × contracts)",
+  "builder.receiveTitle":
+    "You receive {value} in option premium (premium per share × 100 shares × contracts)",
+  "builder.stockCost": "Purchase cost: {value}",
+  "builder.stockProceeds": "Sale proceeds: {value}",
+  "builder.stockCostTitle": "Total cost to buy shares: {value}",
+  "builder.stockProceedsTitle": "Total proceeds from selling shares: {value}",
   "builder.buy": "Buy",
   "builder.sell": "Sell",
   "builder.call": "Call",
@@ -164,8 +176,14 @@ const en: Dictionary = {
   "chart.stockPrice": "Stock price",
   // ------------------------------------------------------------------ Table
   "table.note":
-    "Expiration P/L and today's theoretical value across the charted price range.",
+    "Estimated profit and loss by underlying price and trading day.",
   "table.notePct": "% is relative to {capital} ({value}).",
+  "table.matrixAria": "Profit and loss by underlying price and trading day",
+  "table.price": "Underlying price",
+  "table.netCredit": "Net credit",
+  "table.netDebit": "Net debit",
+  "table.estimatedCapital": "Est. capital",
+  "table.chanceProfit": "Chance of profit",
   "table.underlying": "Underlying",
   "table.move": "Move",
   "table.atExpiration": "At expiration",
@@ -181,7 +199,10 @@ const en: Dictionary = {
   "chain.sub": "{symbol} · {days} DTE · Simulated quotes",
   "chain.rangeAria": "Strike range",
   "chain.all": "All",
-  "chain.hint": "buy · Shift + click to sell",
+  "chain.actionAria": "Option order side",
+  "chain.buySide": "Buy",
+  "chain.sellAndCollect": "Sell · collect premium",
+  "chain.hint": "Click + to add the selected side · selling collects premium",
   "chain.swipe": "Swipe horizontally to see puts →",
   "chain.calls": "CALLS",
   "chain.puts": "PUTS",
@@ -196,10 +217,12 @@ const en: Dictionary = {
   "chain.price": "Price",
   "chain.addCall": "Add call",
   "chain.addPut": "Add put",
-  "chain.buyCallTitle": "Buy call (Shift-click to sell)",
-  "chain.buyPutTitle": "Buy put (Shift-click to sell)",
+  "chain.buyCallTitle": "Buy call (Shift-click to sell and collect premium)",
+  "chain.buyPutTitle": "Buy put (Shift-click to sell and collect premium)",
+  "chain.sellCallTitle": "Sell call and collect premium",
+  "chain.sellPutTitle": "Sell put and collect premium",
   "chain.footer":
-    "ITM options are shaded. IV, greeks and premiums are generated with a Black-Scholes model for demo purposes.",
+    "Premiums are quoted per share; one standard US stock option contract usually represents 100 shares. Selling collects premium but creates an obligation. Quotes and greeks are simulated.",
   "chain.spot": "Spot {value}",
   "chain.atm": "ATM",
 
@@ -254,6 +277,25 @@ const en: Dictionary = {
   // Navbar controls
   "controls.theme": "Theme",
   "controls.language": "Language",
+  "auth.googleSignIn": "Sign in with Google",
+  "auth.settings": "Settings",
+  "auth.signOut": "Sign out",
+  "auth.settingsTitle": "Account settings",
+  "auth.settingsDescription": "Your preferences are saved to your account.",
+  "auth.language": "Language",
+  "auth.theme": "Theme",
+  "auth.dark": "Dark",
+  "auth.light": "Light",
+  "auth.save": "Save settings",
+  "auth.saving": "Saving…",
+  "auth.cancel": "Cancel",
+  "auth.lastLogin": "Last login",
+  "auth.loginFailed": "Google sign-in failed. Please try again.",
+  "auth.unavailable": "Google sign-in is not configured yet.",
+  "auth.loadError": "Could not load your account.",
+  "auth.saveError": "Could not save your settings. Please try again.",
+  "auth.logoutError": "Could not sign out. Please try again.",
+  "auth.saved": "Settings saved.",
 };
 
 const es: Dictionary = {
@@ -291,6 +333,8 @@ const es: Dictionary = {
   "app.payoffTitle": "Diagrama de beneficios",
   "app.payoffSub":
     "Beneficio y pérdida al vencimiento frente al valor teórico de hoy",
+  "app.payoffTableTitle": "Mapa de beneficios",
+  "app.payoffTableSub": "Beneficios y pérdidas por precio y día bursátil",
   "app.payoffView": "Vista de beneficios",
   "app.chart": "Gráfico",
   "app.table": "Tabla",
@@ -335,6 +379,12 @@ const es: Dictionary = {
   "build.limitedLoss": "Pérdida limitada",
   "build.unlimitedLoss": "Pérdida ilimitada",
 
+  // --------------------------------------------------------------- Learn page
+  "learn.searchLabel": "Buscar en la guía",
+  "learn.searchPlaceholder": "Prueba con «spot», «prima» o «delta»",
+  "learn.searchMatches": "Coincidencias: {count}",
+  "learn.searchNoResults": "No hay coincidencias. Prueba otro término.",
+
   // --------------------------------------------------------------- Categories
   "category.bullish": "Alcista",
   "category.bearish": "Bajista",
@@ -344,8 +394,6 @@ const es: Dictionary = {
   // ------------------------------------------------------------- Strategy UI
   "builder.title": "Constructor de estrategias",
   "builder.sub": "Construye, compara y somete a prueba una posición",
-  "builder.presetAria": "Estrategia predefinida",
-  "builder.custom": "Estrategia personalizada",
   "builder.customDesc": "Posición personalizada creada desde la cadena de opciones.",
   "builder.side": "Lado",
   "builder.instrument": "Instrumento",
@@ -353,10 +401,16 @@ const es: Dictionary = {
   "builder.qty": "Cant.",
   "builder.entry": "Prima",
   "builder.iv": "VI",
-  "builder.pay": "Pagas {value}",
-  "builder.receive": "Cobras {value}",
-  "builder.payTitle": "Pagas {value} de prima",
-  "builder.receiveTitle": "Cobras {value} de prima",
+  "builder.pay": "Prima pagada: {value}",
+  "builder.receive": "Prima cobrada: {value}",
+  "builder.payTitle":
+    "Pagas {value} de prima total (prima por acción × 100 acciones × contratos)",
+  "builder.receiveTitle":
+    "Cobras {value} de prima total (prima por acción × 100 acciones × contratos)",
+  "builder.stockCost": "Coste de compra: {value}",
+  "builder.stockProceeds": "Importe de venta: {value}",
+  "builder.stockCostTitle": "Coste total al comprar acciones: {value}",
+  "builder.stockProceedsTitle": "Importe total al vender acciones: {value}",
   "builder.buy": "Comprar",
   "builder.sell": "Vender",
   "builder.call": "Call",
@@ -409,8 +463,14 @@ const es: Dictionary = {
 
   // ------------------------------------------------------------------ Table
   "table.note":
-    "G/P al vencimiento y valor teórico de hoy en el rango de precios del gráfico.",
+    "Beneficios y pérdidas estimados por precio del subyacente y día bursátil.",
   "table.notePct": "El % es relativo a {capital} ({value}).",
+  "table.matrixAria": "Beneficios y pérdidas por precio y día bursátil",
+  "table.price": "Precio subyacente",
+  "table.netCredit": "Crédito neto",
+  "table.netDebit": "Débito neto",
+  "table.estimatedCapital": "Capital estimado",
+  "table.chanceProfit": "Prob. de beneficio",
   "table.underlying": "Subyacente",
   "table.move": "Variación",
   "table.atExpiration": "Al vencimiento",
@@ -426,7 +486,10 @@ const es: Dictionary = {
   "chain.sub": "{symbol} · {days} días · Cotizaciones simuladas",
   "chain.rangeAria": "Rango de strikes",
   "chain.all": "Todo",
-  "chain.hint": "comprar · Mayús + clic para vender",
+  "chain.actionAria": "Lado de la orden de opciones",
+  "chain.buySide": "Comprar",
+  "chain.sellAndCollect": "Vender · cobrar prima",
+  "chain.hint": "Pulsa + para añadir el lado seleccionado · al vender cobras prima",
   "chain.swipe": "Desliza en horizontal para ver los puts →",
   "chain.calls": "CALLS",
   "chain.puts": "PUTS",
@@ -441,10 +504,12 @@ const es: Dictionary = {
   "chain.price": "Precio",
   "chain.addCall": "Añadir call",
   "chain.addPut": "Añadir put",
-  "chain.buyCallTitle": "Comprar call (Mayús+clic para vender)",
-  "chain.buyPutTitle": "Comprar put (Mayús+clic para vender)",
+  "chain.buyCallTitle": "Comprar call (Mayús+clic para vender y cobrar prima)",
+  "chain.buyPutTitle": "Comprar put (Mayús+clic para vender y cobrar prima)",
+  "chain.sellCallTitle": "Vender call y cobrar prima",
+  "chain.sellPutTitle": "Vender put y cobrar prima",
   "chain.footer":
-    "Las opciones ITM están sombreadas. La VI, las griegas y las primas se generan con un modelo de Black-Scholes con fines de demostración.",
+    "La prima cotiza por acción; un contrato estándar de opciones sobre acciones de EE. UU. suele representar 100 acciones. Al vender cobras la prima, pero asumes una obligación. Cotizaciones y griegas simuladas.",
   "chain.spot": "Spot {value}",
   "chain.atm": "ATM",
 
@@ -499,6 +564,25 @@ const es: Dictionary = {
   // Navbar controls
   "controls.theme": "Tema",
   "controls.language": "Idioma",
+  "auth.googleSignIn": "Iniciar sesión con Google",
+  "auth.settings": "Ajustes",
+  "auth.signOut": "Cerrar sesión",
+  "auth.settingsTitle": "Ajustes de la cuenta",
+  "auth.settingsDescription": "Tus preferencias se guardan en tu cuenta.",
+  "auth.language": "Idioma",
+  "auth.theme": "Tema",
+  "auth.dark": "Oscuro",
+  "auth.light": "Claro",
+  "auth.save": "Guardar ajustes",
+  "auth.saving": "Guardando…",
+  "auth.cancel": "Cancelar",
+  "auth.lastLogin": "Último inicio de sesión",
+  "auth.loginFailed": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
+  "auth.unavailable": "El inicio de sesión con Google aún no está configurado.",
+  "auth.loadError": "No se pudo cargar tu cuenta.",
+  "auth.saveError": "No se pudieron guardar los ajustes. Inténtalo de nuevo.",
+  "auth.logoutError": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+  "auth.saved": "Ajustes guardados.",
 };
 
 const DICTIONARIES: Record<Language, Dictionary> = { en, es };

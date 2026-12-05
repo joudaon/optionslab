@@ -151,14 +151,19 @@ const en: LearnContent = {
   ],
   basics: {
     kicker: "Start here",
-    title: "The six words you need",
+    title: "The essential terms",
     intro:
-      "Every option trade, from a house to a stock, is built from the same vocabulary.",
+      "Learn what the contract represents, how premiums are paid or collected, and what each side agrees to do.",
     terms: [
       {
         icon: "home",
         term: "Underlying",
         text: "The asset the option is about. In this guide, it is the house.",
+      },
+      {
+        icon: "chart",
+        term: "Spot price",
+        text: "The underlying's current market price. In this simulator it is the displayed simulated quote, not live data; it appears in the ticker and is a reference in the chart and payoff table. It changes with the underlying and is different from the option's strike.",
       },
       {
         icon: "target",
@@ -168,44 +173,59 @@ const en: LearnContent = {
       {
         icon: "calendar",
         term: "Expiration",
-        text: "The deadline for using the option. Here: three months.",
+        text: "The last date the option is valid. At expiration, an in-the-money contract may be exercised or assigned.",
       },
       {
         icon: "coin",
         term: "Premium",
-        text: "The non-refundable fee for the right. Here: $5,000.",
+        text: "The option's price, usually quoted per share for US stock and ETF options. The buyer pays it; the seller collects it.",
       },
       {
         icon: "call",
         term: "Call",
-        text: "The right to BUY the underlying at the strike price.",
+        text: "The buyer's right to BUY the underlying at the strike price. A call seller may have to sell shares if assigned.",
       },
       {
         icon: "put",
         term: "Put",
-        text: "The right to SELL the underlying at the strike price.",
+        text: "The buyer's right to SELL the underlying at the strike price. A put seller may have to buy shares if assigned.",
+      },
+      {
+        icon: "contract",
+        term: "Standard contract size",
+        text: "One US stock or ETF option contract usually represents 100 shares. Adjusted contracts and index options can have different terms.",
+      },
+      {
+        icon: "delta",
+        term: "Premium cash amount",
+        text: "For a standard contract: quoted premium per share × 100 shares × contracts. A $2.50 quote means $250 for one contract, before fees.",
+      },
+      {
+        icon: "shield",
+        term: "Buy vs. sell to open",
+        text: "Buying pays a debit for a right. Selling collects a credit up front but creates an obligation; that credit is not guaranteed profit.",
       },
     ],
     steps: [
       {
+        icon: "contract",
+        title: "Check the contract size",
+        text: "Stock-option quotes are per share. Multiply the quote by 100 and by the number of contracts to estimate the cash amount.",
+      },
+      {
         icon: "coin",
-        title: "Pay the premium",
-        text: "You buy the right, not the obligation. The fee is non-refundable.",
+        title: "Pay or collect the premium",
+        text: "A buyer pays premium; a seller receives it. A seller can still lose more than the credit collected if the underlying moves against the position.",
       },
       {
-        icon: "chart",
-        title: "Watch the price",
-        text: "The house moves. The option gains or loses value with it.",
-      },
-      {
-        icon: "check",
-        title: "Exercise or walk away",
-        text: "Before expiration, use the right if it helps. Otherwise, let it expire.",
+        icon: "calendar",
+        title: "Track price and time",
+        text: "The option's value can change with the underlying price, time remaining and implied volatility. Plan how to close or manage the position.",
       },
     ],
     formulaTitle: "Premium = intrinsic value + time value",
     formulaText:
-      "Intrinsic value is what the option would be worth if it expired right now. Time value is the extra you pay for the chance that it becomes more valuable before expiration.",
+      "Intrinsic value is what the option would be worth if it expired right now. Time value reflects the remaining chance of a favorable move. The simulator quotes premium per share and scales option cash flows by 100 shares per standard contract.",
   },
   scenarios: {
     kicker: "The house deal",
@@ -477,6 +497,26 @@ const en: LearnContent = {
           "To collect the premium. The seller receives cash up front but takes on an obligation if the buyer exercises. In the house example, the seller of a call may already own the house (a covered call) or may be accepting a naked obligation.",
       },
       {
+        question: "How many shares does one option contract represent?",
+        answer:
+          "A standard US equity or ETF option contract usually represents 100 shares. Option premiums are normally quoted per share, so a $2.50 premium is about $250 for one standard contract, before fees. Multiply by the number of contracts. Adjusted contracts and cash-settled index options may use different multipliers or settlement terms, so check the contract specifications.",
+      },
+      {
+        question: "When I sell a call or put, do I receive the premium?",
+        answer:
+          "Yes. Selling to open creates a premium credit up front. In this simulator, one option contract's credit is premium per share × 100 × contracts; the green “Premium received” amount in the leg editor shows that total. The seller also takes on an obligation and can lose more than the credit.",
+      },
+      {
+        question: "Does collecting premium mean the trade is profitable?",
+        answer:
+          "No. Premium is cash received at entry, not guaranteed profit. The option's value and the position's total P/L keep changing. A short option can lose more than its premium, and brokers may require collateral or margin.",
+      },
+      {
+        question: "What do the payoff heatmap rows, columns and colors show?",
+        answer:
+          "Rows are possible underlying prices; columns are upcoming trading days through the selected expiration. Each cell estimates the position's P/L at that price and date: green is positive, red is negative, and neutral colors are near zero. Percent mode uses the strategy's displayed capital basis. These are model estimates, not live quotes or a prediction.",
+      },
+      {
         question: "Can I lose more than the premium I pay?",
         answer:
           "If you buy an option, no: your maximum loss is the premium. If you sell an option, yes. A short call has theoretically unlimited loss, and a short put can lose up to the strike price minus the premium received.",
@@ -559,14 +599,19 @@ const es: LearnContent = {
   ],
   basics: {
     kicker: "Empieza aquí",
-    title: "Las seis palabras que necesitas",
+    title: "Conceptos esenciales",
     intro:
-      "Toda operación con opciones, desde una casa hasta una acción, se construye con el mismo vocabulario.",
+      "Entiende qué representa el contrato, cómo se paga o se cobra la prima y qué obligación asume cada lado.",
     terms: [
       {
         icon: "home",
         term: "Subyacente",
         text: "El activo al que se refiere la opción. En esta guía, la casa.",
+      },
+      {
+        icon: "chart",
+        term: "Spot (precio actual)",
+        text: "Es el precio actual de mercado del subyacente. En este simulador es una cotización simulada, no datos en tiempo real; aparece en la cabecera y sirve de referencia en el gráfico y la tabla de beneficios. Cambia con el precio del activo y no debe confundirse con el strike de la opción.",
       },
       {
         icon: "target",
@@ -576,44 +621,59 @@ const es: LearnContent = {
       {
         icon: "calendar",
         term: "Vencimiento",
-        text: "La fecha límite para usar la opción. Aquí: tres meses.",
+        text: "El último día de validez. Al vencimiento, un contrato dentro del dinero puede ejercerse y asignarse.",
       },
       {
         icon: "coin",
         term: "Prima",
-        text: "La tarifa no reembolsable por el derecho. Aquí: $5.000.",
+        text: "El precio de la opción, normalmente cotizado por acción en opciones de acciones y ETF de EE. UU. El comprador lo paga y el vendedor lo cobra.",
       },
       {
         icon: "call",
         term: "Call",
-        text: "El derecho a COMPRAR el subyacente al precio de ejercicio.",
+        text: "Derecho del comprador a COMPRAR el subyacente al strike. Si se asigna, el vendedor de un call puede tener que vender acciones.",
       },
       {
         icon: "put",
         term: "Put",
-        text: "El derecho a VENDER el subyacente al precio de ejercicio.",
+        text: "Derecho del comprador a VENDER el subyacente al strike. Si se asigna, el vendedor de un put puede tener que comprar acciones.",
+      },
+      {
+        icon: "contract",
+        term: "Tamaño del contrato estándar",
+        text: "Un contrato estándar de opciones sobre acciones o ETF de EE. UU. suele representar 100 acciones. Los contratos ajustados y las opciones sobre índices pueden tener otras condiciones.",
+      },
+      {
+        icon: "delta",
+        term: "Importe total de la prima",
+        text: "En un contrato estándar: prima por acción × 100 acciones × contratos. Una prima de $2,50 equivale a $250 por contrato, antes de comisiones.",
+      },
+      {
+        icon: "shield",
+        term: "Comprar o vender para abrir",
+        text: "Al comprar, pagas un débito por un derecho. Al vender, cobras un crédito al inicio, pero asumes una obligación; ese crédito no garantiza beneficios.",
       },
     ],
     steps: [
       {
+        icon: "contract",
+        title: "Comprueba el tamaño del contrato",
+        text: "Las opciones sobre acciones cotizan por acción. Multiplica la cotización por 100 y por el número de contratos para estimar el importe.",
+      },
+      {
         icon: "coin",
-        title: "Paga la prima",
-        text: "Compras el derecho, no la obligación. La tarifa no se devuelve.",
+        title: "Paga o cobra la prima",
+        text: "El comprador paga la prima y el vendedor la recibe. Aun así, el vendedor puede perder más que el crédito cobrado si el subyacente se mueve en su contra.",
       },
       {
-        icon: "chart",
-        title: "Vigila el precio",
-        text: "La casa se mueve. La opción gana o pierde valor con ella.",
-      },
-      {
-        icon: "check",
-        title: "Ejerce o déjalo pasar",
-        text: "Antes del vencimiento, usa el derecho si te conviene. Si no, déjalo expirar.",
+        icon: "calendar",
+        title: "Sigue el precio y el tiempo",
+        text: "El valor cambia con el precio del subyacente, el tiempo restante y la volatilidad implícita. Planifica cómo cerrar o gestionar la posición.",
       },
     ],
     formulaTitle: "Prima = valor intrínseco + valor temporal",
     formulaText:
-      "El valor intrínseco es lo que valdría la opción si venciera ahora mismo. El valor temporal es el extra que pagas por la posibilidad de que valga más antes del vencimiento.",
+      "El valor intrínseco es lo que valdría la opción si venciera ahora. El valor temporal refleja la posibilidad de un movimiento favorable. El simulador cotiza la prima por acción y escala los flujos de opciones por 100 acciones por contrato estándar.",
   },
   scenarios: {
     kicker: "El trato de la casa",
@@ -889,6 +949,26 @@ const es: LearnContent = {
         question: "¿Por qué alguien vendería una opción?",
         answer:
           "Para cobrar la prima. El vendedor recibe efectivo por adelantado, pero asume una obligación si el comprador ejerce. En el ejemplo de la casa, el vendedor de un call puede ser el dueño de la casa (un call cubierto) o estar aceptando una obligación al descubierto.",
+      },
+      {
+        question: "¿Cuántas acciones representa un contrato de opciones?",
+        answer:
+          "Un contrato estándar de opciones sobre acciones o ETF de EE. UU. suele representar 100 acciones. La prima normalmente cotiza por acción: una prima de $2,50 equivale a unos $250 por contrato estándar, antes de comisiones. Multiplica también por el número de contratos. Los contratos ajustados y las opciones sobre índices liquidadas en efectivo pueden tener multiplicadores o condiciones distintas; consulta sus especificaciones.",
+      },
+      {
+        question: "Si vendo un call o un put, ¿recibo la prima?",
+        answer:
+          "Sí. Al vender para abrir recibes un crédito de prima al inicio. En este simulador, el crédito por contrato es prima por acción × 100 × contratos; la cantidad verde “Prima cobrada” del editor muestra el total. El vendedor también asume una obligación y puede perder más que el crédito recibido.",
+      },
+      {
+        question: "¿Cobrar la prima significa que la operación ya es rentable?",
+        answer:
+          "No. La prima es efectivo recibido al abrir la posición, no un beneficio garantizado. El valor de la opción y el P/L total siguen cambiando. Una opción vendida puede generar pérdidas superiores a la prima y el bróker puede exigir garantías o margen.",
+      },
+      {
+        question: "¿Qué muestran las filas, columnas y colores del mapa de beneficios?",
+        answer:
+          "Las filas son posibles precios del subyacente y las columnas son los próximos días bursátiles hasta el vencimiento seleccionado. Cada celda estima el P/L a ese precio y fecha: verde es positivo, rojo negativo y los tonos neutros están cerca de cero. El modo porcentaje usa la base de capital de la estrategia. Son estimaciones del modelo, no cotizaciones en vivo ni predicciones.",
       },
       {
         question: "¿Puedo perder más que la prima que pago?",

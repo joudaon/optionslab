@@ -80,24 +80,157 @@ export interface Expiration {
   dateLabel: string;
 }
 
-const EXPIRATION_DAYS = [7, 14, 30, 45, 60, 90];
+const EXPIRATION_COUNT = 6;
+const WEEKLY_EXPIRATION_COUNT = 4;
 
-function expiryLabel(days: number, locale: string): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+function thirdFriday(year: number, month: number): Date {
+  const firstDay = new Date(year, month, 1);
+  const firstFridayOffset = (5 - firstDay.getDay() + 7) % 7;
+  return new Date(year, month, 1 + firstFridayOffset + 14);
 }
 
-/** Expiration pills with dates localized for the active language. */
-export function getExpirations(locale = "en-US"): Expiration[] {
-  return EXPIRATION_DAYS.map((days) => ({
-    days,
-    dteLabel: `${days}D`,
-    dateLabel: expiryLabel(days, locale),
-  }));
+function observedDate(year: number, month: number, day: number): Date {
+  const date = new Date(year, month, day);
+  if (date.getDay() === 6) date.setDate(date.getDate() - 1);
+  if (date.getDay() === 0) date.setDate(date.getDate() + 1);
+  return date;
 }
 
-export const EXPIRATIONS: Expiration[] = getExpirations();
+function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month, day);
+}
+
+function isMarketHoliday(date: Date): boolean {
+  const year = date.getFullYear();
+  for (let holidayYear = year - 1; holidayYear <= year + 1; holidayYear += 1) {
+    const fixedHolidays = [
+      observedDate(holidayYear, 0, 1),
+      observedDate(holidayYear, 6, 4),
+      observedDate(holidayYear, 11, 25),
+    ];
+    if (holidayYear >= 2022) {
+      fixedHolidays.push(observedDate(holidayYear, 5, 19));
+    }
+    if (
+      fixedHolidays.some(
+        (holiday) =>
+          holiday.getFullYear() === year &&
+          holiday.getMonth() === date.getMonth() &&
+          holiday.getDate() === date.getDate(),
+      )
+    ) {
+      return true;
+    }
+
+    const goodFriday = easterSunday(holidayYear);
+    goodFriday.setDate(goodFriday.getDate() - 2);
+    if (
+      goodFriday.getFullYear() === year &&
+      goodFriday.getMonth() === date.getMonth() &&
+      goodFriday.getDate() === date.getDate()
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function adjustExpiration(date: Date): Date {
+  const adjusted = new Date(date);
+  while (isMarketHoliday(adjusted)) {
+    adjusted.setDate(adjusted.getDate() - 1);
+  }
+  return adjusted;
+}
+
+export interface TradingDate {
+  date: Date;
+  elapsedDays: number;
+}
+
+export function getTradingDates(
+  days: number,
+  now = new Date(),
+): TradingDate[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dates: TradingDate[] = [];
+
+  for (let elapsedDays = 1; elapsedDays <= days; elapsedDays += 1) {
+    const date = new Date(today);
+    date.setDate(today.getDate() + elapsedDays);
+    const weekday = date.getDay();
+    if (weekday === 0 || weekday === 6 || isMarketHoliday(date)) continue;
+    dates.push({ date, elapsedDays });
+  }
+
+  return dates;
+}
+
+/** Returns the next weekly and monthly expirations, moving market holidays back a day. */
+export function getExpirations(
+  locale = "en-US",
+  now = new Date(),
+): Expiration[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dates: Date[] = [];
+  const daysUntilFriday = (5 - today.getDay() + 7) % 7 || 7;
+
+  for (let week = 0; week < WEEKLY_EXPIRATION_COUNT; week += 1) {
+    const friday = new Date(today);
+    friday.setDate(today.getDate() + daysUntilFriday + week * 7);
+    dates.push(adjustExpiration(friday));
+  }
+
+  for (let monthOffset = 0; dates.length < EXPIRATION_COUNT; monthOffset += 1) {
+    const monthly = adjustExpiration(
+      thirdFriday(today.getFullYear(), today.getMonth() + monthOffset),
+    );
+    if (
+      monthly > today &&
+      !dates.some((date) => date.getTime() === monthly.getTime())
+    ) {
+      dates.push(monthly);
+    }
+  }
+
+  const todayUtc = Date.UTC(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+  return dates
+    .sort((left, right) => left.getTime() - right.getTime())
+    .slice(0, EXPIRATION_COUNT)
+    .map((date) => {
+      const days = Math.round(
+        (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+          todayUtc) /
+          86400000,
+      );
+      return {
+        days,
+        dteLabel: `${days}D`,
+        dateLabel: date.toLocaleDateString(locale, {
+          month: "short",
+          day: "numeric",
+        }),
+      };
+    });
+}
 
 export interface Quote {
   strike: number;

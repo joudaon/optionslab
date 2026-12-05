@@ -1,138 +1,33 @@
-# Security Review
+# Security
 
-OptionsLab is a static, client-side React application. It has **no backend, no
-database, no authentication, no cookies, no `localStorage`/`sessionStorage`, and
-makes no network requests at runtime**. Everything is computed in the browser
-from deterministic demo data. That greatly reduces the attack surface, but the
-app is still reviewed and hardened as a deployed web property.
+OptionsLab is a React application served by nginx, with a same-origin Node.js API and a private MySQL service. The option chain and strategy calculations remain deterministic demo data in the browser; account identity and preferences are persisted by the API.
 
-This document records the scope, the checks performed, the findings and fixes,
-and the residual risks that remain.
+## Authentication and account data
 
-## Scope
+- Google OAuth uses the authorization-code flow. The API validates the OAuth `state` value from a short-lived HttpOnly cookie and obtains the verified profile from Google's OpenID Connect userinfo endpoint.
+- Google access tokens are used only during the callback and are not persisted.
+- Each successful login updates `users.last_login_at` and inserts a timestamp in `login_history`.
+- Session identifiers are random opaque tokens. Only SHA-256 hashes are stored in MySQL. The browser cookie is HttpOnly, SameSite=Lax, scoped to `/`, and expires after seven days.
+- Preference changes and sign-out require a same-origin `Origin` header. The API is accessed through nginx; it does not enable cross-origin browser access.
+- MySQL is on a private Docker network shared only with the API. Its host port is bound to `127.0.0.1` for local database tools and is not exposed to the LAN. Its authentication public key is retrieved over that private network; keep the Docker host restricted to trusted services. Persistent records live in the `mysql_data` volume. Anyone with database/volume access can access those records, so protect and back up that storage appropriately.
 
-- Front-end source in `src/` (React 19 + TypeScript).
-- Build pipeline (`Vite 6`, `package.json`, `package-lock.json`).
-- Container and web-server configuration (`Dockerfile`, `nginx.conf`,
-  `docker-compose.yml`).
-- Runtime HTTP response headers.
+## Deployment configuration
 
-Out of scope: the simulated market data itself (it is not live data), and any
-future backend or data-provider integration.
+- Store database passwords and Google OAuth credentials in a private `.env` file or deployment secret manager. `.env` is excluded from Git and Docker build contexts.
+- The Compose defaults are for local HTTP development. In a production HTTPS deployment set `COOKIE_SECURE=true`, and configure `APP_ORIGIN` and `GOOGLE_REDIRECT_URI` with the public HTTPS origin.
+- The nginx container serves HTTP on port 80. TLS termination and HSTS must be configured at the HTTPS reverse proxy or hosting platform.
+- Keep database credentials unique and restrict access to Docker volumes and the deployment host.
 
-## Checks performed
+## HTTP security headers
 
-### 1. Injection and DOM sinks
+nginx configures a restrictive Content Security Policy and companion headers at the `server` level so they apply to static files and proxied API responses. The policy permits same-origin API requests only; Google OAuth is a top-level redirect initiated by the server. `style-src 'unsafe-inline'` remains necessary for React inline style attributes. `server_tokens off` disables nginx version disclosure.
 
-Searched the codebase for dangerous sinks and dynamic execution:
+Do not add `add_header` inside individual `location` blocks: nginx then suppresses inheritance of server-level headers. Use `expires` for static cache control.
 
-```bash
-grep -rn "dangerouslySetInnerHTML\|innerHTML\|eval(\|new Function\|document.write" src/
-```
+## Application input limits
 
-**Result:** none. All rendering goes through React's escaped JSX text nodes.
-There is no HTML injection path, so untrusted strings cannot become markup.
-
-### 2. Dynamic navigation and network access
-
-```bash
-grep -rn "fetch(\|XMLHttpRequest\|WebSocket\|localStorage\|sessionStorage\|document.cookie" src/
-```
-
-**Result:** no network calls, storage, cookies or WebSockets. The only dynamic
-navigation is `window.location.hash` for the `#learn` tutorial route, which is a
-constant string, not user-controlled input.
-
-### 3. Input handling and denial of service
-
-The strategy builder accepts user-entered quantities and premiums. These are now
-clamped so a malicious or accidental value cannot produce pathological numbers
-or a runaway render:
-
-- quantity is limited to `10,000`;
-- premium is limited to `1,000,000`.
-
-All values are parsed with `Number` and guarded against `NaN`, and the payoff
-sampling uses a fixed number of points, so no user input can cause an unbounded
-loop or allocation.
-
-### 4. Dependency audit
-
-```bash
-docker run --rm -v "$PWD":/app -w /app node:22-alpine npm audit --json
-```
-
-**Result (current lockfile):**
-
-```
-vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 }
-dependencies:   { prod: 4, dev: 116, optional: 53, total: 119 }
-```
-
-No known vulnerabilities in the production or development dependency tree.
-The runtime image contains **no Node.js, npm or `node_modules`** — only nginx and
-the compiled static bundle — so build-time dependencies are not shipped.
-
-### 5. Transport and response headers
-
-The app is served by nginx. Security headers are set once at the `server` level
-so they apply to every response, including the SPA fallback and static assets.
-The previous configuration used `add_header Cache-Control` inside `location`
-blocks, which silently disables inheritance of the server-level headers; that
-was replaced with `expires`, and the security headers now inherit correctly.
-
-Verified with `curl -sI` against the built container:
-
-```
-Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none';
-  frame-ancestors 'self'; form-action 'self'; script-src 'self';
-  style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:;
-  connect-src 'self'; manifest-src 'self'; worker-src 'self'
-X-Content-Type-Options: nosniff
-X-Frame-Options: SAMEORIGIN
-X-XSS-Protection: 0
-Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Resource-Policy: same-origin
-X-Permitted-Cross-Domain-Policies: none
-```
-
-`server_tokens off` is also set, so nginx does not advertise its version.
-
-### 6. Build integrity
-
-The Docker build uses `npm ci` against the committed `package-lock.json`, so
-installs are reproducible. `.dockerignore` keeps `node_modules`, `dist` and
-`.git` out of the build context, and the runtime stage copies only `dist/`.
-
-## Findings and fixes
-
-| # | Finding | Severity | Fix |
-| - | ------- | -------- | --- |
-| 1 | No Content-Security-Policy | Medium | Added a restrictive CSP (`default-src 'self'`, no inline scripts, `object-src 'none'`, `frame-ancestors 'self'`). `style-src` allows `'unsafe-inline'` because React uses inline `style` attributes. |
-| 2 | Location-level `add_header` suppressed server headers | Medium | Replaced `add_header Cache-Control` with `expires` so the server-level security headers are inherited by every location. |
-| 3 | No clickjacking protection | Low | Added `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`. |
-| 4 | No MIME-sniffing protection | Low | Added `X-Content-Type-Options: nosniff`. |
-| 5 | Version disclosure | Low | Added `server_tokens off`. |
-| 6 | Unbounded numeric inputs | Low | Clamped quantity and premium in the leg editor. |
-| 7 | No referrer / permissions / cross-origin policy | Low | Added `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` and `X-Permitted-Cross-Domain-Policies`. |
-| 8 | Deprecated `X-XSS-Protection` ambiguity | Info | Explicitly set `X-XSS-Protection: 0` to disable legacy browser XSS filters, which are superseded by CSP. |
-
-## Residual risks
-
-- **`style-src 'unsafe-inline'`** is required by React's inline `style`
-  attributes. This weakens style injection protection but does not permit script
-  execution. Removing it would require a nonce/hash pipeline and refactoring
-  inline styles.
-- **No HTTPS termination in this repo.** TLS is expected to be provided by the
-  deployment platform or a reverse proxy. Add HSTS at that layer once HTTPS is
-  enforced; HSTS is intentionally not set here because the bundled nginx only
-  serves HTTP on port 80.
-- **Simulated data is not investment advice.** The app is an educational
-  simulator; it is not a trading system and holds no user accounts or secrets.
+The strategy builder clamps quantity to `10,000` and premium to `1,000,000`. The account API accepts only the supported `en`/`es` languages and `dark`/`light` themes, and limits JSON request bodies to 2 KB.
 
 ## Reporting
 
-If you find a security issue, please open a private security advisory or contact
-the maintainers rather than filing a public issue with exploit details.
+If you find a security issue, please open a private security advisory or contact the maintainers rather than filing a public issue with exploit details.

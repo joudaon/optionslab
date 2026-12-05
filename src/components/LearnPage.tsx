@@ -1,12 +1,90 @@
+import { useMemo, useState } from "react";
 import { useSettings } from "../lib/i18n";
 import {
   LEARN_CONTENT,
+  type LearnContent,
   type ScenarioChart,
 } from "../lib/learnContent";
 import { Icon } from "./Icon";
 
 interface LearnPageProps {
   onStart: () => void;
+}
+
+interface LearnSearchItem {
+  sectionId: string;
+  sectionTitle: string;
+  title: string;
+  text: string;
+}
+
+function createSearchItems(content: LearnContent): LearnSearchItem[] {
+  return [
+    ...content.basics.terms.map((term) => ({
+      sectionId: "basics",
+      sectionTitle: content.basics.title,
+      title: term.term,
+      text: term.text,
+    })),
+    ...content.basics.steps.map((step) => ({
+      sectionId: "basics",
+      sectionTitle: content.basics.title,
+      title: step.title,
+      text: step.text,
+    })),
+    {
+      sectionId: "basics",
+      sectionTitle: content.basics.title,
+      title: content.basics.formulaTitle,
+      text: content.basics.formulaText,
+    },
+    ...content.scenarios.items.map((scenario) => ({
+      sectionId: "scenarios",
+      sectionTitle: content.scenarios.title,
+      title: scenario.title,
+      text: [
+        scenario.story,
+        scenario.risk,
+        scenario.reward,
+        ...scenario.outcomes.flatMap((outcome) => [
+          outcome.label,
+          outcome.detail,
+        ]),
+      ].join(" "),
+    })),
+    {
+      sectionId: "scenarios",
+      sectionTitle: content.scenarios.title,
+      title: content.scenarios.cheatTitle,
+      text: [
+        content.scenarios.cheatSub,
+        content.scenarios.cheatNote,
+        ...content.scenarios.cheatRows.flatMap((row) => Object.values(row)),
+      ].join(" "),
+    },
+    ...content.greeks.items.map((greek) => ({
+      sectionId: "greeks",
+      sectionTitle: content.greeks.title,
+      title: greek.name,
+      text: [greek.tag, greek.text, greek.example, greek.note].join(" "),
+    })),
+    {
+      sectionId: "greeks",
+      sectionTitle: content.greeks.title,
+      title: content.greeks.ruleTitle,
+      text: content.greeks.ruleText,
+    },
+    ...content.faq.items.map((faq) => ({
+      sectionId: "faq",
+      sectionTitle: content.faq.title,
+      title: faq.question,
+      text: faq.answer,
+    })),
+  ];
+}
+
+function normalizeSearchText(text: string) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 function MiniPayoff({ variant, label }: { variant: ScenarioChart; label: string }) {
@@ -33,8 +111,18 @@ function MiniPayoff({ variant, label }: { variant: ScenarioChart; label: string 
 }
 
 export function LearnPage({ onStart }: LearnPageProps) {
-  const { language } = useSettings();
+  const { language, t } = useSettings();
   const content = LEARN_CONTENT[language];
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchItems = useMemo(() => createSearchItems(content), [content]);
+  const normalizedQuery = normalizeSearchText(searchQuery.trim());
+  const searchResults = normalizedQuery
+    ? searchItems.filter((item) =>
+        normalizeSearchText(
+          `${item.sectionTitle} ${item.title} ${item.text}`,
+        ).includes(normalizedQuery),
+      )
+    : [];
 
   function jump(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -42,6 +130,49 @@ export function LearnPage({ onStart }: LearnPageProps) {
 
   return (
     <main className="learn-page">
+      <section className="learn-search">
+        <label htmlFor="learn-search-input">{t("learn.searchLabel")}</label>
+        <input
+          id="learn-search-input"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder={t("learn.searchPlaceholder")}
+          autoComplete="off"
+        />
+        {normalizedQuery && (
+          <div
+            id="learn-search-results"
+            className="learn-search-results"
+            aria-live="polite"
+          >
+            <p className="learn-search-count">
+              {searchResults.length > 0
+                ? t("learn.searchMatches", { count: searchResults.length })
+                : t("learn.searchNoResults")}
+            </p>
+            {searchResults.length > 0 && (
+              <div className="learn-search-result-grid">
+                {searchResults.map((result) => (
+                  <button
+                    className="learn-search-result"
+                    key={`${result.sectionId}-${result.title}`}
+                    onClick={() => jump(result.sectionId)}
+                  >
+                    <strong>{result.title}</strong>
+                    <span>{result.text}</span>
+                    <small>
+                      {result.sectionTitle}
+                      <Icon name="arrow-right" size={14} />
+                    </small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className="learn-hero">
         <div className="learn-hero-copy">
           <span className="learn-eyebrow">

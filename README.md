@@ -6,21 +6,23 @@ An interactive options strategy simulator inspired by [OptionStrat](https://opti
 
 ## Features
 
-- **Options 101 tutorial**: a dedicated view in the header explaining calls, puts, the four basic positions with a house-buying example, the Greeks, beta, implied volatility and FAQs.
+- **Options 101 tutorial**: a dedicated view explaining calls, puts, the four basic positions, the usual 100-share US equity-option multiplier, premium credits/debits, assignment, margin, the Greeks, implied volatility and FAQs.
 - **Option chain** for AAPL, SPY, NVDA, TSLA, MSFT and AMZN across 6 expirations, with strikes, bid/ask, last, implied volatility, delta, volume and open interest.
 - **Black-Scholes pricing** with an implied-volatility smile/skew, generating consistent premiums and greeks (`delta`, `gamma`, `theta`, `vega`, `rho`) for every contract.
 - **Build menu with 58 strategies**: a prominent **Build** button opens a full-width library grouped by experience level (Novice, Intermediate, Advanced, Expert) and strategy family (basic, income, credit spreads, neutral, calendars, ratio spreads, synthetic, arbitrage and more). Hovering a strategy reveals a detailed panel with sentiment and risk badges (bullish/bearish, limited/unlimited profit and loss), a plain-language explanation, the leg breakdown, max profit/loss, and a live mini payoff chart with red loss and green profit zones before you apply it.
 - **Strategy insights**: after selecting a preset, a row of plain-language "knowledge pills" explains what the position does, the market view it needs, profit and loss, risk, time and volatility, plus a beginner tip. The copy adapts automatically to the chosen strategy and its metrics.
 - **Calendar and diagonal support**: longer-dated legs carry a `+30D` badge and are priced with Black-Scholes at the front expiration, so term-structure strategies behave correctly.
-- **Custom strategies**: add, edit and remove option or stock legs; change side, strike, quantity and entry premium. Quantity and premium inputs are clamped to safe ranges.
+- **Custom strategies**: add, edit and remove option or stock legs; change side, strike, quantity and entry premium. Option premiums are quoted per share and total cash is scaled by 100 shares per standard contract; the UI labels premium paid or received. Quantity and premium inputs are clamped to safe ranges.
 - **Interactive payoff diagram**: expiration P/L, today's theoretical value, spot, break-even markers and a hover tooltip. Toggle between **dollars** and **percent of capital at risk**.
-- **Payoff table view**: the same curve as a scrollable table with underlying price, move, expiration P/L and today's theoretical P/L — each shown in both dollars and percent.
+- **Payoff table view**: a color heatmap of estimated P/L by underlying price and trading day, with strategy metrics, break-even and spot markers. Toggle between dollars and percent of capital at risk.
 - **Risk metrics**: max profit, max loss, break-even, probability of profit, net cash flow and risk/reward, each with a labeled icon.
-- **Light and dark themes**: a sun/moon toggle in the header switches the whole interface, including charts, cards and the strategy library.
-- **English and Spanish**: EN/ES buttons translate the simulator, option chain, risk labels, strategy library and the full Options 101 tutorial. Expiration dates localize too.
+- **Light and dark themes**: choose a default theme in account Settings; it applies across charts, cards and the strategy library.
+- **Google sign-in** with a server-managed session, account display and sign-out.
+- **Saved account preferences**: choose English or Spanish and a light or dark theme in Settings; both preferences are loaded on your next login.
+- **Login history**: each successful Google login is recorded with its timestamp in MySQL.
+- **English and Spanish**: the simulator, option chain, risk labels, strategy library and the full Options 101 tutorial are translated. Expiration dates localize too.
 - **Responsive UI** designed for desktop and mobile, including a compact Build library on small screens.
-- **No backend required**: everything runs in the browser with deterministic demo data.
-- **Hardened static deployment**: strict Content-Security-Policy and companion security headers, `server_tokens off`, and a dependency-free nginx runtime. See [`SECURITY.md`](./SECURITY.md).
+- **Hardened deployment**: nginx serves the frontend and proxies the API; MySQL stores accounts, login timestamps and preferences. See [`SECURITY.md`](./SECURITY.md).
 
 ## Run with Docker
 
@@ -28,7 +30,13 @@ You only need Docker and Docker Compose installed. No Node.js or npm is required
 
 > For a detailed Docker guide, see [`DOCKER.md`](./DOCKER.md).
 
+Before starting, copy `.env.example` to `.env`, set unique database passwords, and add your Google OAuth client ID and secret. The Google OAuth callback URL must be registered as `http://localhost:8080/api/auth/google/callback` for local use.
+
 ```bash
+cp .env.example .env
+# Edit .env and set MYSQL_ROOT_PASSWORD, DB_PASSWORD,
+# GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+#
 # Build the image and start the container
 docker compose up -d --build
 
@@ -44,40 +52,38 @@ docker compose down
 
 Open **http://localhost:8080** in your browser.
 
-The `Dockerfile` is a multi-stage build:
+Docker Compose starts three services:
 
-1. **Build stage** (`node:22-alpine`): installs dependencies with `npm ci` and runs `npm run build`.
-2. **Runtime stage** (`nginx:1.27-alpine-slim`): receives only the compiled `dist/` files and serves them with nginx. The final image is around **12 MB** and contains no Node.js, npm or `node_modules`.
+1. **optionslab** builds the React app and serves its static files with nginx.
+2. **api** runs the Node.js OAuth/API service; nginx proxies `/api/` requests to it.
+3. **db** runs MySQL 8.4. A named Docker volume keeps account data across container restarts.
 
-To build and run without Compose:
-
-```bash
-docker build -t optionslab .
-docker run --rm -p 8080:80 optionslab
-```
+The first login requires Google OAuth credentials. Create an OAuth 2.0 Web application in Google Cloud Console and add the callback URL above to its authorized redirect URIs.
 
 ### Docker files
 
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | Multi-stage build: compile with Node, serve with nginx. |
-| `docker-compose.yml` | Builds the image and exposes the app on port `8080`. |
-| `nginx.conf` | SPA fallback, gzip and cache headers. |
+| `Dockerfile.api` | Node.js API image. |
+| `docker-compose.yml` | Frontend, API and MySQL services; database port is bound to localhost for local tools. |
+| `nginx.conf` | SPA fallback, API reverse proxy, gzip and cache headers. |
+| `database/init.sql` | Creates the users, login-history and sessions tables. |
 | `.dockerignore` | Keeps `node_modules`, `dist` and `.git` out of the build context. |
 
 ## How to use it
 
-1. Pick an underlying from the top navigation.
+1. Pick an underlying from the market strip below the header.
 2. Choose an expiration.
 3. Open the **Build** menu in the header to browse the strategy library by level and family. Hover a strategy to see a mini payoff preview, then click to apply it.
 4. Or build a custom position:
    - Click the `+` next to a call or put in the option chain to **buy** it.
    - Hold `Shift` and click `+` to **sell** it.
    - Edit side, instrument, strike, quantity or entry premium directly in the leg editor.
-5. Use the **Chart / Table** switch to view the payoff as a diagram or as a table, and the **$ / %** switch to show P/L in dollars or as a percent of capital at risk.
+5. Use the **Chart / Table** switch to view the payoff as a diagram or a date-by-price heatmap, and the money / percent switch to choose the displayed P/L units.
 6. Hover over the payoff chart to inspect the P/L at any underlying price.
 7. Review max profit, max loss, break-evens, probability of profit and risk/reward in the **Risk Profile** panel, and read the **Strategy Insights** pills below the builder for a plain-language summary.
-8. Use the **EN / ES** buttons to switch language and the **sun / moon** button to switch between light and dark themes.
+8. Sign in with Google. Use **Settings** beside your account to choose the default language and theme; save to apply and store them for your next login.
 
 Click **Learn options** in the header (or open `/#learn`) for the bilingual Options 101 tutorial.
 
@@ -86,18 +92,24 @@ Click **Learn options** in the header (or open `/#learn`) for the bilingual Opti
 - [React 19](https://react.dev/)
 - [Vite 6](https://vite.dev/)
 - [TypeScript 5](https://www.typescriptlang.org/)
+- [Express](https://expressjs.com/) API and [MySQL](https://www.mysql.com/) persistence
 - Custom SVG chart (no charting library)
 - Plain CSS with design tokens and responsive breakpoints
-- Multi-stage Docker build with nginx as the runtime
+- Docker Compose with nginx, Node.js and MySQL services
 
 ## Project structure
 
 ```
 .
 ├── Dockerfile
+├── Dockerfile.api
 ├── docker-compose.yml
 ├── nginx.conf
 ├── SECURITY.md
+├── database/
+│   └── init.sql
+├── server/
+│   └── index.mjs
 ├── src/
 │   ├── components/
 │   │   ├── BuildMenu.tsx        # Grouped strategy library with hover previews
@@ -109,6 +121,7 @@ Click **Learn options** in the header (or open `/#learn`) for the bilingual Opti
 │   │   ├── PayoffTable.tsx      # Payoff table (money and percent)
 │   │   └── StrategyBuilder.tsx  # Presets and leg editor
 │   ├── lib/
+│   │   ├── account.ts           # Account and saved-preference API calls
 │   │   ├── blackScholes.ts      # Pricing and greeks
 │   │   ├── format.ts            # Number/currency/percent formatting
 │   │   ├── i18n.tsx             # Language/theme context and EN/ES dictionary
