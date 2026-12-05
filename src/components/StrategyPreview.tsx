@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { Chain } from "../lib/market";
+import { useSettings } from "../lib/i18n";
+import { presetText } from "../lib/presetCopy";
 import {
   buildPreset,
   calculateMetrics,
@@ -31,16 +33,22 @@ export function StrategyPreview({
   chain,
   detailed = false,
 }: StrategyPreviewProps) {
+  const { t, language } = useSettings();
   const legs = useMemo(() => buildPreset(preset.id, chain), [preset.id, chain]);
   const metrics = useMemo(
     () => calculateMetrics(legs, chain.spot, chain.days, 0.3),
     [legs, chain.spot, chain.days],
   );
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const profitFillId = `mini-profit-fill-${uid}`;
+  const lossFillId = `mini-loss-fill-${uid}`;
+  const profitClipId = `mini-profit-clip-${uid}`;
+  const lossClipId = `mini-loss-clip-${uid}`;
 
-  const W = detailed ? 360 : 280;
-  const H = detailed ? 190 : 132;
+  const W = detailed ? 380 : 280;
+  const H = detailed ? 200 : 132;
   const PAD = detailed
-    ? { top: 20, right: 14, bottom: 30, left: 36 }
+    ? { top: 22, right: 16, bottom: 34, left: 44 }
     : { top: 12, right: 10, bottom: 16, left: 10 };
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
@@ -105,16 +113,40 @@ export function StrategyPreview({
       className="mini-chart"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`${preset.name} payoff preview`}
+      aria-label={`${presetText(preset, language).name} ${t("build.previewAt")}`}
     >
       <defs>
-        <linearGradient id="mini-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.02" />
+        <clipPath id={profitClipId}>
+          <rect x={0} y={0} width={W} height={Math.max(0, zeroY)} />
+        </clipPath>
+        <clipPath id={lossClipId}>
+          <rect
+            x={0}
+            y={zeroY}
+            width={W}
+            height={Math.max(0, H - zeroY)}
+          />
+        </clipPath>
+        <linearGradient id={profitFillId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#22c55e" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#22c55e" stopOpacity="0.08" />
+        </linearGradient>
+        <linearGradient id={lossFillId} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#ef4444" stopOpacity="0.36" />
+          <stop offset="100%" stopColor="#ef4444" stopOpacity="0.06" />
         </linearGradient>
       </defs>
 
-      <path d={areaPath} fill="url(#mini-fill)" />
+      <path
+        d={areaPath}
+        fill={`url(#${lossFillId})`}
+        clipPath={`url(#${lossClipId})`}
+      />
+      <path
+        d={areaPath}
+        fill={`url(#${profitFillId})`}
+        clipPath={`url(#${profitClipId})`}
+      />
 
       {detailed && (
         <>
@@ -123,14 +155,14 @@ export function StrategyPreview({
             y={PAD.top + 7}
             className="mini-axis-label profit"
           >
-            Profit
+            {t("common.profit")}
           </text>
           <text
             x={6}
             y={H - PAD.bottom - 2}
             className="mini-axis-label loss"
           >
-            Loss
+            {t("common.loss")}
           </text>
           <text
             x={W - PAD.right}
@@ -138,7 +170,7 @@ export function StrategyPreview({
             textAnchor="end"
             className="mini-axis-label price"
           >
-            Stock price
+            {t("chart.stockPrice")}
           </text>
           {strikes.map((strike, index) => (
             <g key={strike}>
@@ -186,7 +218,16 @@ export function StrategyPreview({
         />
       ))}
       <path d={pathFor("theoretical")} className="mini-theoretical" />
-      <path d={payoffPath} className="mini-payoff" />
+      <path
+        d={payoffPath}
+        className="mini-payoff profit"
+        clipPath={`url(#${profitClipId})`}
+      />
+      <path
+        d={payoffPath}
+        className="mini-payoff loss"
+        clipPath={`url(#${lossClipId})`}
+      />
     </svg>
   );
 }

@@ -4,6 +4,7 @@ import {
   formatNumber,
   formatPercent,
 } from "../lib/format";
+import { useSettings } from "../lib/i18n";
 import { nearestStrike, type Chain, type Quote } from "../lib/market";
 import type { LegAction } from "../lib/strategy";
 
@@ -35,6 +36,7 @@ function quoteFor(chain: Chain, type: "call" | "put", strike: number): Quote {
 }
 
 export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
+  const { t } = useSettings();
   const [filter, setFilter] = useState<StrikeFilter>("10");
   const atm = nearestStrike(chain, chain.spot);
 
@@ -51,13 +53,17 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
     <section className="panel chain-panel">
       <div className="panel-head chain-head">
         <div>
-          <h2>Option Chain</h2>
+          <h2>{t("chain.title")}</h2>
           <p className="panel-sub">
-            {chain.symbol} · {chain.days} DTE · Simulated quotes
+            {t("chain.sub", { symbol: chain.symbol, days: chain.days })}
           </p>
         </div>
         <div className="chain-controls">
-          <div className="segmented" role="group" aria-label="Strike range">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={t("chain.rangeAria")}
+          >
             <button
               className={filter === "5" ? "active" : ""}
               onClick={() => setFilter("5")}
@@ -74,15 +80,13 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
               className={filter === "all" ? "active" : ""}
               onClick={() => setFilter("all")}
             >
-              All
+              {t("chain.all")}
             </button>
           </div>
           <span className="chain-hint">
-            <kbd>+</kbd> buy · <kbd>Shift</kbd> + click to sell
+            <kbd>+</kbd> {t("chain.hint")}
           </span>
-          <span className="chain-swipe">
-            Swipe horizontally to see puts →
-          </span>
+          <span className="chain-swipe">{t("chain.swipe")}</span>
         </div>
       </div>
 
@@ -91,31 +95,31 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
           <thead>
             <tr className="chain-groups">
               <th colSpan={8} className="group-call">
-                CALLS
+                {t("chain.calls")}
               </th>
-              <th className="group-strike">STRIKE</th>
+              <th className="group-strike">{t("chain.strike")}</th>
               <th colSpan={8} className="group-put">
-                PUTS
+                {t("chain.puts")}
               </th>
             </tr>
             <tr>
-              <th aria-label="Add call" />
-              <th>Last</th>
-              <th>Bid</th>
-              <th>Ask</th>
-              <th>IV</th>
-              <th>Delta</th>
-              <th>Vol</th>
-              <th>OI</th>
-              <th className="strike-head">Price</th>
-              <th>OI</th>
-              <th>Vol</th>
-              <th>Delta</th>
-              <th>IV</th>
-              <th>Ask</th>
-              <th>Bid</th>
-              <th>Last</th>
-              <th aria-label="Add put" />
+              <th aria-label={t("chain.addCall")} />
+              <th>{t("chain.last")}</th>
+              <th>{t("chain.bid")}</th>
+              <th>{t("chain.ask")}</th>
+              <th>{t("chain.iv")}</th>
+              <th>{t("chain.delta")}</th>
+              <th>{t("chain.vol")}</th>
+              <th>{t("chain.oi")}</th>
+              <th className="strike-head">{t("chain.price")}</th>
+              <th>{t("chain.oi")}</th>
+              <th>{t("chain.vol")}</th>
+              <th>{t("chain.delta")}</th>
+              <th>{t("chain.iv")}</th>
+              <th>{t("chain.ask")}</th>
+              <th>{t("chain.bid")}</th>
+              <th>{t("chain.last")}</th>
+              <th aria-label={t("chain.addPut")} />
             </tr>
           </thead>
           <tbody>
@@ -128,7 +132,7 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
                   <td className="add-cell">
                     <button
                       className="add-btn call"
-                      title="Buy call (Shift-click to sell)"
+                      title={t("chain.buyCallTitle")}
                       onClick={(event) =>
                         onAddLeg(
                           "call",
@@ -166,7 +170,7 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
 
                   <td className={`strike-cell ${isAtm ? "atm" : ""}`}>
                     {strike % 1 === 0 ? strike.toFixed(0) : strike.toFixed(2)}
-                    {isAtm && <span className="atm-tag">ATM</span>}
+                    {isAtm && <span className="atm-tag">{t("chain.atm")}</span>}
                   </td>
 
                   <td className={put.inTheMoney ? "itm muted-cell" : "muted-cell"}>
@@ -195,7 +199,7 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
                   <td className="add-cell">
                     <button
                       className="add-btn put"
-                      title="Buy put (Shift-click to sell)"
+                      title={t("chain.buyPutTitle")}
                       onClick={(event) =>
                         onAddLeg(
                           "put",
@@ -214,11 +218,8 @@ export function OptionChain({ chain, onAddLeg }: OptionChainProps) {
         </table>
       </div>
       <div className="chain-footer">
-        <span>
-          ITM options are shaded. IV, greeks and premiums are generated with a
-          Black-Scholes model for demo purposes.
-        </span>
-        <span>Spot {chain.spot.toFixed(2)}</span>
+        <span>{t("chain.footer")}</span>
+        <span>{t("chain.spot", { value: chain.spot.toFixed(2) })}</span>
       </div>
     </section>
   );

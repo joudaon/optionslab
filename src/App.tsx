@@ -7,15 +7,17 @@ import { OptionChain } from "./components/OptionChain";
 import { PayoffChart, type PayoffUnit } from "./components/PayoffChart";
 import { PayoffTable } from "./components/PayoffTable";
 import { StrategyBuilder } from "./components/StrategyBuilder";
+import { StrategyKnowledge } from "./components/StrategyKnowledge";
 import {
   formatMoney,
   formatSignedMoney,
   formatSignedPercent,
 } from "./lib/format";
+import { useSettings, type Language } from "./lib/i18n";
 import {
   atmStrike,
-  EXPIRATIONS,
   generateChain,
+  getExpirations,
   SYMBOLS,
 } from "./lib/market";
 import {
@@ -32,7 +34,13 @@ const INITIAL_DAYS = 30;
 const INITIAL_PRESET = "bull-call-spread";
 const initialChain = generateChain(SYMBOLS[INITIAL_SYMBOL], INITIAL_DAYS);
 
+const DATE_LOCALES: Record<Language, string> = {
+  en: "en-US",
+  es: "es-ES",
+};
+
 export default function App() {
+  const { t, language, theme, setTheme, setLanguage } = useSettings();
   const [view, setView] = useState<"simulator" | "learn">(() =>
     typeof window !== "undefined" && window.location.hash === "#learn"
       ? "learn"
@@ -52,6 +60,10 @@ export default function App() {
   const metrics = useMemo(
     () => calculateMetrics(legs, chain.spot, days, info.baseIV),
     [legs, chain, days, info.baseIV],
+  );
+  const expirations = useMemo(
+    () => getExpirations(DATE_LOCALES[language]),
+    [language],
   );
 
   useEffect(() => {
@@ -162,6 +174,7 @@ export default function App() {
   }
 
   const positive = info.change >= 0;
+  const capitalLabel = t(`capital.${metrics.capitalLabel}`);
 
   return (
     <div className="app">
@@ -187,7 +200,7 @@ export default function App() {
           </svg>
           <div className="brand-text">
             <span className="brand-name">OptionsLab</span>
-            <span className="brand-sub">Options strategy simulator</span>
+            <span className="brand-sub">{t("app.brandSub")}</span>
           </div>
           <span className="beta-badge">BETA</span>
         </div>
@@ -199,7 +212,7 @@ export default function App() {
         />
 
         {view === "simulator" ? (
-          <nav className="symbol-tabs" aria-label="Underlying symbols">
+          <nav className="symbol-tabs" aria-label={t("app.symbolsAria")}>
             {SYMBOLS.map((symbol, index) => (
               <button
                 key={symbol.symbol}
@@ -220,11 +233,17 @@ export default function App() {
         ) : (
           <div className="learn-header-label">
             <Icon name="book" size={15} />
-            Options 101
+            {t("app.options101")}
           </div>
         )}
 
         <div className="topbar-actions">
+          {view === "simulator" && (
+            <div className="sim-badge">
+              <span className="pulse" />
+              {t("app.simulated")}
+            </div>
+          )}
           <button
             className={`learn-toggle ${view === "learn" ? "active" : ""}`}
             onClick={view === "learn" ? openSimulator : openLearn}
@@ -233,14 +252,48 @@ export default function App() {
               name={view === "learn" ? "arrow-left" : "book"}
               size={15}
             />
-            {view === "learn" ? "Back to simulator" : "Learn options"}
+            {view === "learn" ? t("app.back") : t("app.learn")}
           </button>
-          {view === "simulator" && (
-            <div className="sim-badge">
-              <span className="pulse" />
-              Simulated market
+
+          <div className="utility-controls">
+            <div
+              className="lang-toggle"
+              role="group"
+              aria-label={t("controls.language")}
+            >
+              <button
+                type="button"
+                className={language === "en" ? "active" : ""}
+                onClick={() => setLanguage("en")}
+                aria-pressed={language === "en"}
+                aria-label="English"
+                title="English"
+              >
+                <Icon name="flag-en" size={19} />
+              </button>
+              <button
+                type="button"
+                className={language === "es" ? "active" : ""}
+                onClick={() => setLanguage("es")}
+                aria-pressed={language === "es"}
+                aria-label="Español"
+                title="Español"
+              >
+                <Icon name="flag-es" size={19} />
+              </button>
             </div>
-          )}
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              title={t(theme === "dark" ? "app.themeLight" : "app.themeDark")}
+              aria-label={t(
+                theme === "dark" ? "app.themeLight" : "app.themeDark",
+              )}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -249,147 +302,160 @@ export default function App() {
       ) : (
         <>
           <div className="ticker-bar">
-        <div className="ticker-main">
-          <div className="ticker-symbol">{info.symbol}</div>
-          <div className="ticker-name">
-            {info.name} <span>·</span> {info.exchange}
-          </div>
-        </div>
-
-        <div className="ticker-price">
-          <strong>{formatMoney(info.spot)}</strong>
-          <span className={`change-pill ${positive ? "profit" : "loss"}`}>
-            {formatSignedMoney(info.change)} ({formatSignedPercent(info.changePct)})
-          </span>
-        </div>
-
-        <div className="expiry-picker">
-          <span className="picker-label">Expiration</span>
-          <div className="expiry-pills">
-            {EXPIRATIONS.map((expiration) => (
-              <button
-                key={expiration.days}
-                className={expiration.days === days ? "active" : ""}
-                onClick={() => selectExpiration(expiration.days)}
-              >
-                <strong>{expiration.dteLabel}</strong>
-                <span>{expiration.dateLabel}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <main className="content">
-        <div className="top-grid">
-          <StrategyBuilder
-            chain={chain}
-            legs={legs}
-            presetId={presetId}
-            onPresetChange={selectPreset}
-            onLegChange={updateLeg}
-            onRemoveLeg={removeLeg}
-            onAddAtm={addAtm}
-            onAddStock={() => addLeg("stock", "buy", 0)}
-            onReset={resetStrategy}
-          />
-          <MetricsGrid metrics={metrics} />
-        </div>
-
-        <section className="panel chart-panel">
-          <div className="panel-head">
-            <div>
-              <h2>Payoff Diagram</h2>
-              <p className="panel-sub">
-                Profit and loss at expiration vs. today&apos;s theoretical value
-              </p>
+            <div className="ticker-main">
+              <div className="ticker-symbol">{info.symbol}</div>
+              <div className="ticker-name">
+                {info.name} <span>·</span> {info.exchange}
+              </div>
             </div>
-            <div className="chart-head-tools">
-              <div className="chart-controls">
-                <div className="segmented" role="group" aria-label="Payoff view">
+
+            <div className="ticker-price">
+              <strong>{formatMoney(info.spot)}</strong>
+              <span className={`change-pill ${positive ? "profit" : "loss"}`}>
+                {formatSignedMoney(info.change)} (
+                {formatSignedPercent(info.changePct)})
+              </span>
+            </div>
+
+            <div className="expiry-picker">
+              <span className="picker-label">{t("app.expiration")}</span>
+              <div className="expiry-pills">
+                {expirations.map((expiration) => (
                   <button
-                    className={chartView === "chart" ? "active" : ""}
-                    onClick={() => setChartView("chart")}
-                    aria-pressed={chartView === "chart"}
+                    key={expiration.days}
+                    className={expiration.days === days ? "active" : ""}
+                    onClick={() => selectExpiration(expiration.days)}
                   >
-                    <Icon name="chart" size={12} />
-                    Chart
+                    <strong>{expiration.dteLabel}</strong>
+                    <span>{expiration.dateLabel}</span>
                   </button>
-                  <button
-                    className={chartView === "table" ? "active" : ""}
-                    onClick={() => setChartView("table")}
-                    aria-pressed={chartView === "table"}
-                  >
-                    <Icon name="table" size={12} />
-                    Table
-                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <main className="content">
+            <div className="top-grid">
+              <StrategyBuilder
+                chain={chain}
+                legs={legs}
+                presetId={presetId}
+                onPresetChange={selectPreset}
+                onLegChange={updateLeg}
+                onRemoveLeg={removeLeg}
+                onAddAtm={addAtm}
+                onAddStock={() => addLeg("stock", "buy", 0)}
+                onReset={resetStrategy}
+              />
+              <MetricsGrid metrics={metrics} />
+            </div>
+
+            {legs.length > 0 && (
+              <StrategyKnowledge
+                presetId={presetId}
+                legs={legs}
+                metrics={metrics}
+                symbol={info.symbol}
+                spot={info.spot}
+              />
+            )}
+
+            <section className="panel chart-panel">
+              <div className="panel-head">
+                <div>
+                  <h2>{t("app.payoffTitle")}</h2>
+                  <p className="panel-sub">{t("app.payoffSub")}</p>
                 </div>
-                {chartView === "chart" && (
-                  <div className="segmented" role="group" aria-label="Payoff units">
-                    <button
-                      className={chartUnit === "money" ? "active" : ""}
-                      onClick={() => setChartUnit("money")}
-                      aria-pressed={chartUnit === "money"}
-                      title="Show P/L in dollars"
+                <div className="chart-head-tools">
+                  <div className="chart-controls">
+                    <div
+                      className="segmented"
+                      role="group"
+                      aria-label={t("app.payoffView")}
                     >
-                      $
-                    </button>
-                    <button
-                      className={chartUnit === "percent" ? "active" : ""}
-                      onClick={() => setChartUnit("percent")}
-                      aria-pressed={chartUnit === "percent"}
-                      title={`Show P/L as % of ${metrics.capitalLabel}`}
-                    >
-                      %
-                    </button>
+                      <button
+                        className={chartView === "chart" ? "active" : ""}
+                        onClick={() => setChartView("chart")}
+                        aria-pressed={chartView === "chart"}
+                      >
+                        <Icon name="chart" size={12} />
+                        {t("app.chart")}
+                      </button>
+                      <button
+                        className={chartView === "table" ? "active" : ""}
+                        onClick={() => setChartView("table")}
+                        aria-pressed={chartView === "table"}
+                      >
+                        <Icon name="table" size={12} />
+                        {t("app.table")}
+                      </button>
+                    </div>
+                    {chartView === "chart" && (
+                      <div
+                        className="segmented"
+                        role="group"
+                        aria-label={t("app.units")}
+                      >
+                        <button
+                          className={chartUnit === "money" ? "active" : ""}
+                          onClick={() => setChartUnit("money")}
+                          aria-pressed={chartUnit === "money"}
+                          title={t("app.showMoney")}
+                        >
+                          $
+                        </button>
+                        <button
+                          className={chartUnit === "percent" ? "active" : ""}
+                          onClick={() => setChartUnit("percent")}
+                          aria-pressed={chartUnit === "percent"}
+                          title={t("app.showPercent", { capital: capitalLabel })}
+                        >
+                          %
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
+                  <div className="chart-stats">
+                    <div>
+                      <span>{t("common.spot")}</span>
+                      <strong>{formatMoney(info.spot)}</strong>
+                    </div>
+                    <div>
+                      <span>{t("common.dte")}</span>
+                      <strong>{days}</strong>
+                    </div>
+                    <div>
+                      <span>{t("common.legs")}</span>
+                      <strong>{legs.length}</strong>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="chart-stats">
-                <div>
-                  <span>Spot</span>
-                  <strong>{formatMoney(info.spot)}</strong>
-                </div>
-                <div>
-                  <span>DTE</span>
-                  <strong>{days}</strong>
-                </div>
-                <div>
-                  <span>Legs</span>
-                  <strong>{legs.length}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-          {chartView === "chart" ? (
-            <PayoffChart
-              legs={legs}
-              spot={info.spot}
-              days={days}
-              metrics={metrics}
-              unit={chartUnit}
-            />
-          ) : (
-            <PayoffTable
-              legs={legs}
-              spot={info.spot}
-              days={days}
-              metrics={metrics}
-            />
-          )}
-        </section>
+              {chartView === "chart" ? (
+                <PayoffChart
+                  legs={legs}
+                  spot={info.spot}
+                  days={days}
+                  metrics={metrics}
+                  unit={chartUnit}
+                />
+              ) : (
+                <PayoffTable
+                  legs={legs}
+                  spot={info.spot}
+                  days={days}
+                  metrics={metrics}
+                />
+              )}
+            </section>
 
-        <OptionChain chain={chain} onAddLeg={addLeg} />
+            <OptionChain chain={chain} onAddLeg={addLeg} />
 
-        <footer className="footer">
-          <span>
-            OptionsLab is an educational simulator. Quotes, implied volatility
-            and greeks are generated with a Black-Scholes model — they are not
-            live market data.
-          </span>
-          <span>Not investment advice.</span>
-        </footer>
-      </main>
+            <footer className="footer">
+              <span>{t("app.footer")}</span>
+              <span>{t("app.notAdvice")}</span>
+            </footer>
+          </main>
         </>
       )}
     </div>

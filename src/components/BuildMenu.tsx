@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMoney } from "../lib/format";
+import { useSettings } from "../lib/i18n";
 import type { Chain } from "../lib/market";
+import {
+  categoryLabel,
+  groupLabel,
+  levelLabel,
+  presetText,
+} from "../lib/presetCopy";
 import {
   BUILD_GROUPS,
   PRESETS,
@@ -19,42 +26,57 @@ interface BuildMenuProps {
   onSelect: (id: string) => void;
 }
 
+type Translate = (
+  key: string,
+  vars?: Record<string, string | number>,
+) => string;
+
 interface Sentiment {
-  label: string;
   icon: IconName;
   className: string;
 }
 
 const SENTIMENTS: Record<StrategyCategory, Sentiment> = {
-  Bullish: { label: "Bullish", icon: "trend-up", className: "bullish" },
-  Bearish: { label: "Bearish", icon: "trend-down", className: "bearish" },
-  Neutral: { label: "Neutral", icon: "scale", className: "neutral" },
-  Volatility: { label: "Volatility", icon: "volatility", className: "volatility" },
+  Bullish: { icon: "trend-up", className: "bullish" },
+  Bearish: { icon: "trend-down", className: "bearish" },
+  Neutral: { icon: "scale", className: "neutral" },
+  Volatility: { icon: "volatility", className: "volatility" },
 };
 
-const OUTLOOK: Record<StrategyCategory, string> = {
-  Bullish: "Profits when the underlying rises.",
-  Bearish: "Profits when the underlying falls.",
-  Neutral: "Profits when the underlying stays near its current price.",
-  Volatility:
-    "Profits from a large move in either direction or from rising volatility.",
+const OUTLOOK_KEY: Record<StrategyCategory, string> = {
+  Bullish: "build.outlook.bullish",
+  Bearish: "build.outlook.bearish",
+  Neutral: "build.outlook.neutral",
+  Volatility: "build.outlook.volatility",
 };
 
-function moneyOrUnlimited(value: number | null): string {
-  return value === null ? "Unlimited" : formatMoney(value);
+function moneyOrUnlimited(value: number | null, t: Translate): string {
+  return value === null ? t("common.unlimited") : formatMoney(value);
 }
 
-function describeLeg(leg: Leg): string {
+function describeLeg(leg: Leg, t: Translate): string {
   if (leg.type === "stock") {
-    return `${leg.action === "buy" ? "Own" : "Short"} ${leg.quantity} shares`;
+    return t(leg.action === "buy" ? "build.own" : "build.short", {
+      qty: leg.quantity,
+    });
   }
-  const verb = leg.action === "buy" ? "Buy" : "Sell";
+  const verb = t(leg.action === "buy" ? "build.buy" : "build.sell");
   const quantity = leg.quantity === 1 ? "" : `${leg.quantity} `;
-  const term = leg.daysOffset ? ` · +${leg.daysOffset}D` : "";
-  return `${verb} ${quantity}${leg.type} at $${leg.strike.toFixed(2)}${term}`;
+  const type = t(`builder.${leg.type}`);
+  const term = leg.daysOffset
+    ? t("build.term", { days: leg.daysOffset })
+    : "";
+  return t("build.option", {
+    verb,
+    qty: quantity,
+    type,
+    strike: `$${leg.strike.toFixed(2)}`,
+    term,
+  });
 }
 
 export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
+  const { t, language } = useSettings();
   const [open, setOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [menuBox, setMenuBox] = useState({ left: 0, width: 640 });
@@ -84,6 +106,13 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
   const sentiment = SENTIMENTS[hovered.category];
   const limitedProfit = previewMetrics.maxProfit !== null;
   const limitedLoss = previewMetrics.maxLoss !== null;
+  const text = presetText(hovered, language);
+  const legsMeta = t("build.legsMeta", {
+    count: previewLegs.length,
+    legWord:
+      previewLegs.length === 1 ? t("common.leg") : t("common.legsLower"),
+    symbol: chain.symbol,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -139,7 +168,7 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
         aria-expanded={open}
       >
         <Icon name="build" size={16} />
-        <span>Build</span>
+        <span>{t("build.label")}</span>
         <Icon
           name="chevron-down"
           size={13}
@@ -151,14 +180,14 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
         <div
           className="build-menu"
           role="dialog"
-          aria-label="Strategy library"
+          aria-label={t("build.library")}
           style={{ left: menuBox.left, width: menuBox.width }}
         >
           <button
             type="button"
             className="build-close"
             onClick={() => setOpen(false)}
-            aria-label="Close strategy library"
+            aria-label={t("build.close")}
           >
             <Icon name="close" size={16} />
           </button>
@@ -178,10 +207,10 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
 
               return (
                 <section className="build-level" key={level}>
-                  <h3>{level}</h3>
+                  <h3>{levelLabel(level, language)}</h3>
                   {levelGroups.map(({ group, items }) => (
                     <div className="build-group" key={`${level}-${group}`}>
-                      <h4>{group}</h4>
+                      <h4>{groupLabel(group, language)}</h4>
                       <div className="build-items">
                         {items.map((preset) => {
                           const isActive = preset.id === activePresetId;
@@ -197,7 +226,7 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
                               onFocus={() => setHoveredId(preset.id)}
                               onClick={() => choose(preset.id)}
                             >
-                              {preset.name}
+                              {presetText(preset, language).name}
                             </button>
                           );
                         })}
@@ -212,11 +241,11 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
           <div className="build-detail" aria-live="polite">
             <div className="build-detail-text">
               <div className="build-detail-head">
-                <h3>{hovered.name}</h3>
+                <h3>{text.name}</h3>
                 <div className="strategy-badges">
                   <span className={`strategy-badge ${sentiment.className}`}>
                     <Icon name={sentiment.icon} size={12} />
-                    {sentiment.label}
+                    {categoryLabel(hovered.category, language)}
                   </span>
                   <span
                     className={`strategy-badge ${
@@ -227,7 +256,9 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
                       name={limitedProfit ? "target" : "spark"}
                       size={12}
                     />
-                    {limitedProfit ? "Limited Profit" : "Unlimited Profit"}
+                    {limitedProfit
+                      ? t("build.limitedProfit")
+                      : t("build.unlimitedProfit")}
                   </span>
                   <span
                     className={`strategy-badge ${
@@ -235,40 +266,64 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
                     }`}
                   >
                     <Icon name={limitedLoss ? "shield" : "alert"} size={12} />
-                    {limitedLoss ? "Limited Loss" : "Unlimited Loss"}
+                    {limitedLoss
+                      ? t("build.limitedLoss")
+                      : t("build.unlimitedLoss")}
                   </span>
                 </div>
               </div>
 
-              <p className="build-detail-desc">{hovered.description}</p>
-              <p className="build-detail-outlook">
-                {OUTLOOK[hovered.category]}
-              </p>
+              <div className="build-detail-copy">
+                <span className="build-detail-kicker">
+                  {t("build.whatItDoes")}
+                </span>
+                <p className="build-detail-desc">{text.description}</p>
+              </div>
+
+              <div className={`build-outlook ${sentiment.className}`}>
+                <span className="build-outlook-icon">
+                  <Icon name={sentiment.icon} size={16} />
+                </span>
+                <div>
+                  <span className="build-detail-kicker">
+                    {t("build.outlookLabel")}
+                  </span>
+                  <p>{t(OUTLOOK_KEY[hovered.category])}</p>
+                </div>
+              </div>
 
               <div className="build-detail-meta">
-                <span>
-                  {hovered.level} · {hovered.group}
+                <span className="meta-chip">
+                  <Icon name="chart" size={12} />
+                  {levelLabel(hovered.level, language)} ·{" "}
+                  {groupLabel(hovered.group, language)}
                 </span>
-                <span>
-                  {previewLegs.length} leg
-                  {previewLegs.length === 1 ? "" : "s"} · {chain.symbol}
+                <span className="meta-chip">
+                  <Icon name="contract" size={12} />
+                  {legsMeta}
                 </span>
               </div>
 
               <div className="build-detail-stats">
-                <span>
-                  Max profit{" "}
-                  <strong>{moneyOrUnlimited(previewMetrics.maxProfit)}</strong>
-                </span>
-                <span>
-                  Max loss{" "}
-                  <strong>{moneyOrUnlimited(previewMetrics.maxLoss)}</strong>
-                </span>
+                <div className="build-stat profit">
+                  <span>{t("common.maxProfit")}</span>
+                  <strong>
+                    {moneyOrUnlimited(previewMetrics.maxProfit, t)}
+                  </strong>
+                </div>
+                <div className="build-stat loss">
+                  <span>{t("common.maxLoss")}</span>
+                  <strong>
+                    {moneyOrUnlimited(previewMetrics.maxLoss, t)}
+                  </strong>
+                </div>
               </div>
 
               <ul className="build-legs">
                 {previewLegs.map((leg) => (
-                  <li key={leg.id}>{describeLeg(leg)}</li>
+                  <li key={leg.id} className={leg.action}>
+                    {describeLeg(leg, t)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -276,13 +331,13 @@ export function BuildMenu({ chain, activePresetId, onSelect }: BuildMenuProps) {
             <div className="build-detail-chart">
               <StrategyPreview preset={hovered} chain={chain} detailed />
               <div className="build-detail-actions">
-                <span>Preview at expiration</span>
+                <span>{t("build.previewAt")}</span>
                 <button
                   type="button"
                   className="preview-apply"
                   onClick={() => choose(hovered.id)}
                 >
-                  Use strategy
+                  {t("build.use")}
                   <Icon name="arrow-right" size={13} />
                 </button>
               </div>

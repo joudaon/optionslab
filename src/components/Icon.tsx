@@ -30,7 +30,11 @@ export type IconName =
   | "build"
   | "table"
   | "chevron-down"
-  | "close";
+  | "close"
+  | "sun"
+  | "moon"
+  | "flag-en"
+  | "flag-es";
 
 interface IconProps {
   name: IconName;
@@ -210,6 +214,70 @@ export function Icon({ name, size = 20, className }: IconProps) {
       {name === "close" && (
         <>
           <path d="M6 6l12 12M18 6 6 18" />
+        </>
+      )}
+      {name === "sun" && (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </>
+      )}
+      {name === "moon" && (
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+      )}
+      {name === "flag-en" && (
+        <>
+          <rect
+            x="2"
+            y="5"
+            width="20"
+            height="14"
+            rx="2.5"
+            fill="#f8fafc"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+          <path
+            d="M2.6 8.2h18.8M2.6 11.4h18.8M2.6 14.6h18.8M2.6 17.2h18.8"
+            stroke="#dc2626"
+            strokeWidth="1.7"
+          />
+          <path
+            d="M2.6 6.5h9.2v7.4H2.6z"
+            fill="#1d4ed8"
+            stroke="currentColor"
+            strokeWidth="0.8"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5.2 8.2v3.9M8.8 8.2v3.9M3.6 9.5h7M3.6 11.1h7"
+            stroke="#eff6ff"
+            strokeWidth="0.8"
+          />
+        </>
+      )}
+      {name === "flag-es" && (
+        <>
+          <rect
+            x="2"
+            y="5"
+            width="20"
+            height="14"
+            rx="2.5"
+            fill="#facc15"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+          <path
+            d="M2.5 5h19v3.5h-19zM2.5 15.5h19v3.5h-19z"
+            fill="#dc2626"
+          />
+          <path
+            d="M8 10.2h1.2v4.2H8z"
+            fill="#fef3c7"
+            stroke="#b45309"
+            strokeWidth="0.5"
+          />
         </>
       )}
     </svg>

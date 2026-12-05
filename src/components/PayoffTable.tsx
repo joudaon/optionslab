@@ -5,6 +5,7 @@ import {
   formatSignedPercent,
   formatSignedPercentValue,
 } from "../lib/format";
+import { useSettings } from "../lib/i18n";
 import {
   payoffAtDate,
   theoreticalAt,
@@ -28,7 +29,9 @@ function tone(value: number): string {
 }
 
 export function PayoffTable({ legs, spot, days, metrics }: PayoffTableProps) {
+  const { t } = useSettings();
   const capital = metrics.capital > 0 ? metrics.capital : 1;
+  const capitalLabel = t(`capital.${metrics.capitalLabel}`);
 
   const rows = useMemo(() => {
     const [low, high] = metrics.range;
@@ -74,12 +77,12 @@ export function PayoffTable({ legs, spot, days, metrics }: PayoffTableProps) {
   return (
     <div className="payoff-table-wrap">
       <div className="payoff-table-note">
+        <span>{t("table.note")}</span>
         <span>
-          Expiration P/L and today&apos;s theoretical value across the charted
-          price range.
-        </span>
-        <span>
-          % is relative to {metrics.capitalLabel} ({formatMoney(metrics.capital)}).
+          {t("table.notePct", {
+            capital: capitalLabel,
+            value: formatMoney(metrics.capital),
+          })}
         </span>
       </div>
 
@@ -88,23 +91,23 @@ export function PayoffTable({ legs, spot, days, metrics }: PayoffTableProps) {
           <thead>
             <tr>
               <th rowSpan={2} scope="col">
-                Underlying
+                {t("table.underlying")}
               </th>
               <th rowSpan={2} scope="col">
-                Move
+                {t("table.move")}
               </th>
               <th colSpan={2} scope="colgroup">
-                At expiration
+                {t("table.atExpiration")}
               </th>
               <th colSpan={2} scope="colgroup">
-                Today
+                {t("table.today")}
               </th>
             </tr>
             <tr>
-              <th scope="col">P/L $</th>
-              <th scope="col">P/L %</th>
-              <th scope="col">Value $</th>
-              <th scope="col">Value %</th>
+              <th scope="col">{t("table.plDollar")}</th>
+              <th scope="col">{t("table.plPercent")}</th>
+              <th scope="col">{t("table.valueDollar")}</th>
+              <th scope="col">{t("table.valuePercent")}</th>
             </tr>
           </thead>
           <tbody>
@@ -115,7 +118,9 @@ export function PayoffTable({ legs, spot, days, metrics }: PayoffTableProps) {
               >
                 <td className="price-cell">
                   {formatMoney(row.price)}
-                  {index === closestSpot && <span className="spot-tag">SPOT</span>}
+                  {index === closestSpot && (
+                    <span className="spot-tag">{t("table.spot")}</span>
+                  )}
                 </td>
                 <td className={tone(row.move)}>
                   {formatSignedPercent(row.move)}

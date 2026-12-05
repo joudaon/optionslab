@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatMoney, formatPercent } from "../lib/format";
+import { useSettings } from "../lib/i18n";
 import type { StrategyMetrics } from "../lib/strategy";
 import { Icon, type IconName } from "./Icon";
 
@@ -27,6 +28,7 @@ function MetricLabel({
 }
 
 export function MetricsGrid({ metrics }: MetricsGridProps) {
+  const { t } = useSettings();
   const breakEvens =
     metrics.breakEvens.length > 0
       ? metrics.breakEvens.map((value) => formatMoney(value)).join(" · ")
@@ -34,66 +36,64 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
 
   const netCashLabel =
     Math.abs(metrics.netCash) < 0.01
-      ? "Flat"
+      ? t("common.flat")
       : metrics.netCash > 0
-        ? `${formatMoney(metrics.netCash)} credit`
-        : `${formatMoney(-metrics.netCash)} debit`;
+        ? t("metrics.credit", { value: formatMoney(metrics.netCash) })
+        : t("metrics.debit", { value: formatMoney(-metrics.netCash) });
 
   return (
     <section className="panel metrics-panel">
       <div className="panel-head">
         <div>
-          <h2>Risk Profile</h2>
-          <p className="panel-sub">
-            Expiration metrics at the selected strike range
-          </p>
+          <h2>{t("metrics.title")}</h2>
+          <p className="panel-sub">{t("metrics.sub")}</p>
         </div>
       </div>
 
       <div className="metric-grid">
         <article className="metric-card profit">
           <MetricLabel icon="target" tone="profit">
-            Max profit
+            {t("metrics.maxProfit")}
           </MetricLabel>
           <strong className="metric-value">
             {metrics.maxProfit === null
-              ? "Unlimited"
+              ? t("common.unlimited")
               : formatMoney(metrics.maxProfit)}
           </strong>
           <span className="metric-sub">
             {metrics.maxProfit === null
-              ? "Upside is open-ended"
-              : "At expiration"}
+              ? t("metrics.maxProfitSubUnlimited")
+              : t("metrics.maxProfitSub")}
           </span>
         </article>
 
         <article className="metric-card loss">
           <MetricLabel icon="shield" tone="loss">
-            Max loss
+            {t("metrics.maxLoss")}
           </MetricLabel>
           <strong className="metric-value">
             {metrics.maxLoss === null
-              ? "Unlimited"
+              ? t("common.unlimited")
               : `-${formatMoney(metrics.maxLoss)}`}
           </strong>
           <span className="metric-sub">
             {metrics.maxLoss === null
-              ? "Tail risk is not capped"
-              : "Defined at expiration"}
+              ? t("metrics.maxLossSubUnlimited")
+              : t("metrics.maxLossSub")}
           </span>
         </article>
 
         <article className="metric-card">
           <MetricLabel icon="scale" tone="accent">
-            Break-even
+            {t("metrics.breakEven")}
           </MetricLabel>
           <strong className="metric-value small">{breakEvens}</strong>
-          <span className="metric-sub">Underlying price at 0 P/L</span>
+          <span className="metric-sub">{t("metrics.breakEvenSub")}</span>
         </article>
 
         <article className="metric-card">
           <MetricLabel icon="spark" tone="accent">
-            Prob. of profit
+            {t("metrics.pop")}
           </MetricLabel>
           <strong className="metric-value">
             {formatPercent(metrics.pop, 1)}
@@ -105,28 +105,32 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
 
         <article className="metric-card">
           <MetricLabel icon="coin" tone="neutral">
-            Net cash flow
+            {t("metrics.netCash")}
           </MetricLabel>
           <strong
             className={`metric-value small ${
-              metrics.netCash > 0 ? "text-profit" : metrics.netCash < 0 ? "text-loss" : ""
+              metrics.netCash > 0
+                ? "text-profit"
+                : metrics.netCash < 0
+                  ? "text-loss"
+                  : ""
             }`}
           >
             {netCashLabel}
           </strong>
-          <span className="metric-sub">Premium paid or received</span>
+          <span className="metric-sub">{t("metrics.netCashSub")}</span>
         </article>
 
         <article className="metric-card">
           <MetricLabel icon="chart" tone="neutral">
-            Risk / reward
+            {t("metrics.riskReward")}
           </MetricLabel>
           <strong className="metric-value">
             {metrics.riskReward === null
               ? "—"
               : `${metrics.riskReward.toFixed(2)} : 1`}
           </strong>
-          <span className="metric-sub">Max profit vs. max loss</span>
+          <span className="metric-sub">{t("metrics.riskRewardSub")}</span>
         </article>
       </div>
     </section>

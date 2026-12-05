@@ -12,6 +12,7 @@ import {
   formatSignedMoney,
   formatSignedPercentValue,
 } from "../lib/format";
+import { useSettings } from "../lib/i18n";
 import type { Leg, StrategyMetrics } from "../lib/strategy";
 import { payoffAtDate, theoreticalAt } from "../lib/strategy";
 import { Icon } from "./Icon";
@@ -48,6 +49,7 @@ export function PayoffChart({
   metrics,
   unit,
 }: PayoffChartProps) {
+  const { t } = useSettings();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [narrow, setNarrow] = useState(
     () =>
@@ -57,6 +59,7 @@ export function PayoffChart({
   const [low, high] = metrics.range;
   const isPercent = unit === "percent";
   const capital = metrics.capital > 0 ? metrics.capital : 1;
+  const capitalLabel = t(`capital.${metrics.capitalLabel}`);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 640px)");
@@ -170,27 +173,31 @@ export function PayoffChart({
   }
 
   const maxProfitLabel =
-    metrics.maxProfit === null ? "Unlimited" : formatValue(metrics.maxProfit);
+    metrics.maxProfit === null
+      ? t("common.unlimited")
+      : formatValue(metrics.maxProfit);
   const maxLossLabel =
-    metrics.maxLoss === null ? "Unlimited" : formatValue(-metrics.maxLoss, true);
+    metrics.maxLoss === null
+      ? t("common.unlimited")
+      : formatValue(-metrics.maxLoss, true);
 
   return (
     <div className="chart-wrap">
       <div className="chart-extremes">
         <span className="extreme-pill profit">
           <Icon name="target" size={13} />
-          <em>Max profit</em>
+          <em>{t("common.maxProfit")}</em>
           <strong>{maxProfitLabel}</strong>
         </span>
         <span className="extreme-pill loss">
           <Icon name="shield" size={13} />
-          <em>Max loss</em>
+          <em>{t("common.maxLoss")}</em>
           <strong>{maxLossLabel}</strong>
         </span>
         {metrics.breakEvens.map((breakEven, index) => (
           <span className="extreme-pill breakeven" key={`${breakEven}-${index}`}>
             <Icon name="scale" size={13} />
-            <em>Break-even</em>
+            <em>{t("common.breakEven")}</em>
             <strong>{formatMoney(breakEven)}</strong>
           </span>
         ))}
@@ -198,14 +205,17 @@ export function PayoffChart({
 
       <div className="chart-legend">
         <span>
-          <i className="legend-swatch profit" /> P/L at expiration
-          {isPercent ? ` (% of ${metrics.capitalLabel})` : ""}
+          <i className="legend-swatch profit" />{" "}
+          {isPercent
+            ? t("chart.legendPayoffPct", { capital: capitalLabel })
+            : t("chart.legendPayoff")}
         </span>
         <span>
-          <i className="legend-swatch theoretical" /> Theoretical value today
+          <i className="legend-swatch theoretical" />{" "}
+          {t("chart.legendTheoretical")}
         </span>
         <span>
-          <i className="legend-swatch spot" /> Spot
+          <i className="legend-swatch spot" /> {t("chart.legendSpot")}
         </span>
       </div>
       <div className="chart-canvas">
@@ -216,9 +226,11 @@ export function PayoffChart({
           onMouseMove={handleMove}
           onMouseLeave={() => setHoverIndex(null)}
           role="img"
-          aria-label={`Options strategy payoff diagram in ${
-            isPercent ? "percent of capital at risk" : "dollars"
-          }`}
+          aria-label={t("chart.aria", {
+            unit: isPercent
+              ? t("chart.percentCapital")
+              : t("chart.dollars"),
+          })}
         >
           <defs>
             <clipPath id="profit-clip">
@@ -298,7 +310,7 @@ export function PayoffChart({
             textAnchor="middle"
             className="spot-label"
           >
-            Spot {formatMoney(spot)}
+            {t("chart.spotLabel", { value: formatMoney(spot) })}
           </text>
 
           {metrics.breakEvens.map((breakEven) => (
@@ -316,13 +328,26 @@ export function PayoffChart({
                 r={4}
                 className="breakeven-dot"
               >
-                <title>{`Break-even ${formatMoney(breakEven)}`}</title>
+                <title>
+                  {t("chart.breakevenTitle", {
+                    value: formatMoney(breakEven),
+                  })}
+                </title>
               </circle>
             </g>
           ))}
 
           <path d={linePath("theoretical")} className="theoretical-line" />
-          <path d={linePath("payoff")} className="payoff-line" />
+          <path
+            d={linePath("payoff")}
+            className="payoff-line profit"
+            clipPath="url(#profit-clip)"
+          />
+          <path
+            d={linePath("payoff")}
+            className="payoff-line loss"
+            clipPath="url(#loss-clip)"
+          />
 
           {hover && (
             <g>
@@ -365,7 +390,7 @@ export function PayoffChart({
           >
             <div className="tooltip-price">@ {formatMoney(hover.price)}</div>
             <div className="tooltip-row">
-              <span>Expiration</span>
+              <span>{t("common.atExpiration")}</span>
               <strong
                 className={
                   hover.payoff >= 0 ? "text-profit" : "text-loss"
@@ -378,7 +403,7 @@ export function PayoffChart({
               {formatAlternate(hover.payoff)}
             </div>
             <div className="tooltip-row">
-              <span>Today</span>
+              <span>{t("common.today")}</span>
               <strong
                 className={
                   hover.theoretical >= 0 ? "text-profit" : "text-loss"

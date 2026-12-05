@@ -80,19 +80,24 @@ export interface Expiration {
   dateLabel: string;
 }
 
-function expiryLabel(days: number): string {
+const EXPIRATION_DAYS = [7, 14, 30, 45, 60, 90];
+
+function expiryLabel(days: number, locale: string): string {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return date.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
-export const EXPIRATIONS: Expiration[] = [7, 14, 30, 45, 60, 90].map(
-  (days) => ({
+/** Expiration pills with dates localized for the active language. */
+export function getExpirations(locale = "en-US"): Expiration[] {
+  return EXPIRATION_DAYS.map((days) => ({
     days,
     dteLabel: `${days}D`,
-    dateLabel: expiryLabel(days),
-  }),
-);
+    dateLabel: expiryLabel(days, locale),
+  }));
+}
+
+export const EXPIRATIONS: Expiration[] = getExpirations();
 
 export interface Quote {
   strike: number;
