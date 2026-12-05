@@ -13,7 +13,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# --- Runtime stage: only nginx and the compiled static files ---
+# --- Runtime stage: nginx serves the static application and proxies the API ---
 FROM nginx:1.27-alpine-slim AS runtime
 
 # SPA-friendly nginx configuration with caching for hashed assets.

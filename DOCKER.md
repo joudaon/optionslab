@@ -1,37 +1,67 @@
 # Running OptionsLab with Docker
 
-This guide explains how to build and run the application using Docker only. **You do not need to install Node.js or npm** on your machine.
+The full application uses Docker Compose for the React frontend, API and MySQL database. Docker and Docker Compose are required; Node.js and npm are not required on the host.
 
 ## Requirements
 
 - Docker Engine or Docker Desktop
 - Docker Compose (included with Docker Desktop and modern Docker Engine versions)
-
-You can verify them with:
-
-```bash
-docker --version
-docker compose version
-```
+- A Google OAuth 2.0 Web application client
 
 ## Quick start
 
-From the project root, run:
+1. Copy the environment template and edit it:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Set unique `MYSQL_ROOT_PASSWORD` and `DB_PASSWORD` values and add your `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+2. In Google Cloud Console, add this authorized redirect URI to your OAuth client:
+
+   **`http://localhost:8080/api/auth/google/callback`**
+
+3. Build and start the services:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. Open **<http://localhost:8080>** and choose **Sign in with Google**.
+
+`.env` is ignored by Git. Never commit OAuth credentials or database passwords.
+
+## Services and data
+
+| Service | Image | Purpose |
+| --- | --- | --- |
+| `optionslab` | `nginx:1.27-alpine-slim` | Serves the compiled frontend, applies security headers and proxies `/api/` requests. |
+| `api` | `node:22-alpine` | Handles Google OAuth, sessions and account preferences. |
+| `db` | `mysql:8.4` | Stores users, login history, preferences and server-side sessions. |
+
+MySQL is on a private Docker network shared only with the API. Its port is published on host loopback only for local database tools. Data is kept in the `mysql_data` named volume. `docker compose down` preserves the volume. To permanently delete all saved accounts and preferences, run:
 
 ```bash
-docker compose up -d --build
+docker compose down -v
 ```
 
-This command:
+The database schema is created by `database/init.sql` when the MySQL data volume is first initialized.
 
-1. Builds the image in a Node.js stage.
-2. Compiles the application.
-3. Copies only the static files into a lightweight nginx image.
-4. Starts the container in the background.
+### Connect with DBeaver
 
-When it finishes, open:
+The database port is bound to `127.0.0.1` on the host (default `3306`), so DBeaver on the same machine can connect without exposing MySQL to the local network. If port `3306` is already in use, set `DB_PORT_HOST=3307` in `.env` and recreate the stack.
 
-**<http://localhost:8080>**
+| DBeaver field | Value |
+| --- | --- |
+| Driver | MySQL |
+| Host | `127.0.0.1` |
+| Port | `3306` (or your `DB_PORT_HOST`) |
+| Database | `optionslab` |
+| Username | `optionslab` |
+| Password | Value of `DB_PASSWORD` in `.env` |
+
+Apply the port configuration with `docker compose up -d`; this preserves the database volume.
 
 ## Common commands
 
@@ -39,88 +69,78 @@ When it finishes, open:
 # Check container status
 docker compose ps
 
-# Follow the logs in real time
+# Follow the logs
 docker compose logs -f
 
-# Stop and remove the container
-docker compose down
-
-# Rebuild after changing the code
+# Rebuild after changing code
 docker compose up -d --build
 
-# Full rebuild without using the cache
-docker compose build --no-cache && docker compose up -d
+# Stop containers without deleting the database
+docker compose down
 ```
 
-## Run without Docker Compose
+## Complete deletion of the OptionsLab Docker resources
 
-If you prefer to use Docker directly:
+Use [`docker-delete.sh`](./docker-delete.sh) to remove the OptionsLab Compose
+containers, networks, named volumes (including MySQL data), and project images.
+The script does not delete Docker resources belonging to other projects or
+local files such as `.env`.
+
+On Linux/macOS, make the script executable once and run it with confirmation:
 
 ```bash
-# Build the image
-docker build -t optionslab .
-
-# Run the container
-docker run --rm -p 8080:80 optionslab
+chmod +x docker-delete.sh
+./docker-delete.sh
 ```
 
-Then open **<http://localhost:8080>**.
-
-## Change the port
-
-By default the app is published on port `8080`. To use another port, for example `3000`, edit `docker-compose.yml`:
-
-```yaml
-ports:
-  - "3000:80"
-```
-
-Then start the container again:
+To skip the confirmation prompt, use:
 
 ```bash
-docker compose up -d
+./docker-delete.sh --force
 ```
 
-The app will be available at **<http://localhost:3000>**.
+This operation is destructive: account records, login history, saved preferences
+and all other MySQL data in the `mysql_data` volume are permanently deleted.
 
-## How the image is built
+## Change the web port
 
-The `Dockerfile` uses a multi-stage build:
+Set `HTTP_PORT` in `.env`, for example:
 
-| Stage | Image | Purpose |
-| --- | --- | --- |
-| Build | `node:22-alpine` | Installs dependencies and compiles the app. |
-| Runtime | `nginx:1.27-alpine-slim` | Serves only the compiled static files. |
+```dotenv
+HTTP_PORT=3000
+```
 
-The final image is around **12 MB** and does not include Node.js, npm or `node_modules`.
+Also update `APP_ORIGIN` and `GOOGLE_REDIRECT_URI` in `.env`, then register the matching callback URI with Google.
+
+## Production setup
+
+- Serve the app behind HTTPS and set `COOKIE_SECURE=true`.
+- Set `APP_ORIGIN` and `GOOGLE_REDIRECT_URI` to the public HTTPS origin and register that exact callback URL in Google Cloud Console.
+- Use unique, strong database passwords and keep `.env` private.
+- Back up the `mysql_data` volume regularly.
+- The bundled nginx listens on HTTP port 80; provide TLS through a reverse proxy or hosting platform.
 
 ## Troubleshooting
 
-### Port 8080 is already in use
+### Google sign-in is unavailable
 
-Change the port in `docker-compose.yml` as shown above, or free the port:
+Ensure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in `.env`. The Google OAuth redirect URI must exactly match `GOOGLE_REDIRECT_URI`.
 
-```bash
-docker compose down
-```
+### A container does not start or is unhealthy
 
-### The container does not start or is unhealthy
-
-Check the logs:
+Inspect the logs:
 
 ```bash
 docker compose logs
 ```
 
-Then try a clean rebuild:
+For a clean image rebuild without deleting database contents:
 
 ```bash
 docker compose build --no-cache
 docker compose up -d
 ```
 
-### I also want to remove the local image
+### Port 8080 is already in use
 
-```bash
-docker compose down --rmi local
-```
+Change the host port as described above.

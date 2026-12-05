@@ -7,31 +7,15 @@ import { formatMoney } from "../lib/format";
 import { useSettings } from "../lib/i18n";
 import {
   categoryLabel,
-  groupLabel,
-  levelLabel,
   presetText,
 } from "../lib/presetCopy";
 import type { Leg, LegAction, LegType } from "../lib/strategy";
-import { BUILD_GROUPS, PRESETS, optionPremium } from "../lib/strategy";
-
-const PRESET_GROUPS = BUILD_GROUPS.flatMap(({ level, groups }) =>
-  groups
-    .map((group) => ({
-      key: `${level}-${group}`,
-      level,
-      group,
-      presets: PRESETS.filter(
-        (preset) => preset.level === level && preset.group === group,
-      ),
-    }))
-    .filter((group) => group.presets.length > 0),
-);
+import { PRESETS, optionPremium } from "../lib/strategy";
 
 interface StrategyBuilderProps {
   chain: Chain;
   legs: Leg[];
   presetId: string;
-  onPresetChange: (id: string) => void;
   onLegChange: (id: string, patch: Partial<Leg>) => void;
   onRemoveLeg: (id: string) => void;
   onAddAtm: (type: "call" | "put") => void;
@@ -43,7 +27,6 @@ export function StrategyBuilder({
   chain,
   legs,
   presetId,
-  onPresetChange,
   onLegChange,
   onRemoveLeg,
   onAddAtm,
@@ -52,7 +35,6 @@ export function StrategyBuilder({
 }: StrategyBuilderProps) {
   const { t, language } = useSettings();
   const activePreset = PRESETS.find((preset) => preset.id === presetId);
-  const isCustom = presetId === "custom";
 
   function handleTypeChange(leg: Leg, type: LegType) {
     if (type === "stock") {
@@ -96,31 +78,6 @@ export function StrategyBuilder({
           <h2>{t("builder.title")}</h2>
           <p className="panel-sub">{t("builder.sub")}</p>
         </div>
-        <select
-          className="preset-select"
-          value={presetId}
-          onChange={(event) => onPresetChange(event.target.value)}
-          aria-label={t("builder.presetAria")}
-        >
-          {PRESET_GROUPS.map((group) => (
-            <optgroup
-              key={group.key}
-              label={`${levelLabel(group.level, language)} · ${groupLabel(
-                group.group,
-                language,
-              )}`}
-            >
-              {group.presets.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {presetText(preset, language).name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-          {isCustom && (
-            <option value="custom">{t("builder.custom")}</option>
-          )}
-        </select>
       </div>
 
       <div className="strategy-summary">
@@ -157,6 +114,20 @@ export function StrategyBuilder({
           const isBuy = leg.action === "buy";
           const multiplier = leg.type === "stock" ? 1 : 100;
           const cash = leg.premium * multiplier * leg.quantity;
+          const cashLabel = leg.type === "stock"
+            ? isBuy
+              ? "builder.stockCost"
+              : "builder.stockProceeds"
+            : isBuy
+              ? "builder.pay"
+              : "builder.receive";
+          const cashTitle = leg.type === "stock"
+            ? isBuy
+              ? "builder.stockCostTitle"
+              : "builder.stockProceedsTitle"
+            : isBuy
+              ? "builder.payTitle"
+              : "builder.receiveTitle";
           return (
             <div className={`leg-row ${leg.action}`} key={leg.id}>
               <select
@@ -225,9 +196,7 @@ export function StrategyBuilder({
 
               <div
                 className={`premium-field leg-premium ${isBuy ? "pay" : "receive"}`}
-                title={t(isBuy ? "builder.payTitle" : "builder.receiveTitle", {
-                  value: formatMoney(cash),
-                })}
+                title={t(cashTitle, { value: formatMoney(cash) })}
               >
                 <div className="premium-input">
                   <span className="cash-sign">{isBuy ? "−" : "+"}</span>
@@ -250,9 +219,7 @@ export function StrategyBuilder({
                   />
                 </div>
                 <span className="premium-caption">
-                  {t(isBuy ? "builder.pay" : "builder.receive", {
-                    value: formatMoney(cash),
-                  })}
+                  {t(cashLabel, { value: formatMoney(cash) })}
                 </span>
               </div>
 

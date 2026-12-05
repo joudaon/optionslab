@@ -107,6 +107,8 @@ export function PayoffChart({
   const yScale = (value: number) =>
     PAD.top + ((yMax - value) / (yMax - yMin)) * plotH;
   const zeroY = yScale(0);
+  const zeroOffset = (zeroY - PAD.top) / plotH;
+  const gradientBlend = Math.min(0.12, zeroOffset, 1 - zeroOffset);
 
   const linePath = (key: "payoff" | "theoretical") =>
     curve
@@ -252,6 +254,26 @@ export function PayoffChart({
               <stop offset="0%" stopColor="#ef4444" stopOpacity="0.32" />
               <stop offset="100%" stopColor="#ef4444" stopOpacity="0.07" />
             </linearGradient>
+            <linearGradient
+              id="payoff-line-gradient"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              x2="0"
+              y1={PAD.top}
+              y2={H - PAD.bottom}
+            >
+              <stop offset="0%" stopColor="#4ade80" />
+              <stop
+                offset={`${(zeroOffset - gradientBlend) * 100}%`}
+                stopColor="#4ade80"
+              />
+              <stop offset={`${zeroOffset * 100}%`} stopColor="#fbbf24" />
+              <stop
+                offset={`${(zeroOffset + gradientBlend) * 100}%`}
+                stopColor="#ef4444"
+              />
+              <stop offset="100%" stopColor="#ef4444" />
+            </linearGradient>
           </defs>
 
           {yTicks.map((tick) => (
@@ -340,13 +362,8 @@ export function PayoffChart({
           <path d={linePath("theoretical")} className="theoretical-line" />
           <path
             d={linePath("payoff")}
-            className="payoff-line profit"
-            clipPath="url(#profit-clip)"
-          />
-          <path
-            d={linePath("payoff")}
-            className="payoff-line loss"
-            clipPath="url(#loss-clip)"
+            className="payoff-line"
+            stroke="url(#payoff-line-gradient)"
           />
 
           {hover && (
