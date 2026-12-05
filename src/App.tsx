@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { BuildMenu } from "./components/BuildMenu";
 import { Icon } from "./components/Icon";
 import { LearnPage } from "./components/LearnPage";
@@ -37,8 +43,19 @@ import {
 
 const INITIAL_SYMBOL = 0;
 const INITIAL_DAYS = getExpirations()[4].days;
-const INITIAL_PRESET = "bull-call-spread";
+const INITIAL_PRESET = "long-call";
 const initialChain = generateChain(SYMBOLS[INITIAL_SYMBOL], INITIAL_DAYS);
+const GUEST_STRATEGIES = [
+  { id: "long-call", label: "guest.buyCall", icon: "call", action: "buy" },
+  { id: "short-call", label: "guest.sellCall", icon: "call", action: "sell" },
+  { id: "long-put", label: "guest.buyPut", icon: "put", action: "buy" },
+  {
+    id: "cash-secured-put",
+    label: "guest.sellPut",
+    icon: "put",
+    action: "sell",
+  },
+] as const;
 
 const DATE_LOCALES: Record<Language, string> = {
   en: "en-US",
@@ -51,6 +68,9 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [settingsDraft, setSettingsDraft] = useState<{
     language: Language;
     theme: Theme;
@@ -114,8 +134,49 @@ export default function App() {
     }
   }, [setLanguage, setTheme]);
 
+  useEffect(() => {
+    if (authLoading || account || view !== "learn") return;
+    setView("simulator");
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
+  }, [account, authLoading, view]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    profileMenuRef.current
+      ?.querySelector<HTMLButtonElement>('[role="menuitem"]')
+      ?.focus();
+
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !profileMenuRef.current?.contains(event.target)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setProfileMenuOpen(false);
+      profileMenuTriggerRef.current?.focus();
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileMenuOpen]);
+
   function openSettings() {
     if (!account) return;
+    setProfileMenuOpen(false);
     setSettingsDraft({ language, theme });
     setAccountNotice("");
     setSettingsOpen(true);
@@ -150,8 +211,11 @@ export default function App() {
       await signOut();
       setAccount(null);
       setSettingsOpen(false);
+      setProfileMenuOpen(false);
       setLanguage("en");
       setTheme("dark");
+      setPresetId(INITIAL_PRESET);
+      setLegs(buildPreset(INITIAL_PRESET, chain));
     } catch {
       setAccountNotice("auth.logoutError");
     }
@@ -241,6 +305,7 @@ export default function App() {
   }
 
   function openLearn() {
+    if (!account) return;
     setView("learn");
     window.location.hash = "learn";
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -258,6 +323,7 @@ export default function App() {
 
   const positive = info.change >= 0;
   const capitalLabel = t(`capital.${metrics.capitalLabel}`);
+  const showingLearn = account !== null && view === "learn";
 
   return (
     <div className="app">
@@ -288,13 +354,15 @@ export default function App() {
           <span className="beta-badge">BETA</span>
         </div>
 
-        <BuildMenu
-          chain={chain}
-          activePresetId={presetId}
-          onSelect={applyPreset}
-        />
+        {account && (
+          <BuildMenu
+            chain={chain}
+            activePresetId={presetId}
+            onSelect={applyPreset}
+          />
+        )}
 
-        {view === "learn" && (
+        {showingLearn && (
           <div className="learn-header-label">
             <Icon name="book" size={15} />
             {t("app.options101")}
@@ -302,45 +370,83 @@ export default function App() {
         )}
 
         <div className="topbar-actions">
-          {view === "simulator" && (
+          {!showingLearn && (
             <div className="sim-badge">
               <span className="pulse" />
               {t("app.simulated")}
             </div>
           )}
-          <button
-            className={`learn-toggle ${view === "learn" ? "active" : ""}`}
-            onClick={view === "learn" ? openSimulator : openLearn}
-          >
-            <Icon
-              name={view === "learn" ? "arrow-left" : "book"}
-              size={15}
-            />
-            {view === "learn" ? t("app.back") : t("app.learn")}
-          </button>
+          {account && (
+            <button
+              className={`learn-toggle ${showingLearn ? "active" : ""}`}
+              onClick={showingLearn ? openSimulator : openLearn}
+            >
+              <Icon
+                name={showingLearn ? "arrow-left" : "book"}
+                size={15}
+              />
+              {showingLearn ? t("app.back") : t("app.learn")}
+            </button>
+          )}
           <div className="account-controls">
             {authLoading ? (
               <span className="account-loading" aria-label="Loading account" />
             ) : account ? (
               <>
                 <div className="account-identity">
-                  <span className="account-avatar" aria-hidden="true">
-                    {account.displayName.slice(0, 1).toUpperCase()}
-                  </span>
+                  <div
+                    className="profile-menu-wrap"
+                    ref={profileMenuRef}
+                    onBlur={(event) => {
+                      if (
+                        event.relatedTarget instanceof Node &&
+                        !profileMenuRef.current?.contains(event.relatedTarget)
+                      ) {
+                        setProfileMenuOpen(false);
+                      }
+                    }}
+                  >
+                    <button
+                      ref={profileMenuTriggerRef}
+                      type="button"
+                      className="account-avatar profile-menu-trigger"
+                      aria-label={t("auth.profileMenu")}
+                      aria-haspopup="menu"
+                      aria-expanded={profileMenuOpen}
+                      aria-controls="profile-menu"
+                      title={t("auth.profileMenu")}
+                      onClick={() =>
+                        setProfileMenuOpen((isOpen) => !isOpen)
+                      }
+                    >
+                      {account.displayName.slice(0, 1).toUpperCase()}
+                    </button>
+                    {profileMenuOpen && (
+                      <div
+                        id="profile-menu"
+                        className="profile-menu"
+                        role="menu"
+                        aria-label={t("auth.profileMenu")}
+                      >
+                        <button
+                          type="button"
+                          className="profile-menu-item"
+                          role="menuitem"
+                          onClick={openSettings}
+                        >
+                          <span className="profile-menu-icon" aria-hidden="true">
+                            <Icon name="settings" size={16} />
+                          </span>
+                          {t("auth.settings")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   <span className="account-copy">
                     <strong>{account.displayName}</strong>
                     <span>{account.email}</span>
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="account-settings-button"
-                  onClick={openSettings}
-                  aria-label={t("auth.settings")}
-                  title={t("auth.settings")}
-                >
-                  <Icon name="settings" size={16} />
-                </button>
                 <button
                   type="button"
                   className="account-signout-button"
@@ -374,7 +480,7 @@ export default function App() {
         </div>
       </header>
 
-      {view === "learn" ? (
+      {showingLearn ? (
         <LearnPage onStart={openSimulator} />
       ) : (
         <>
@@ -430,6 +536,60 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          {!account && !authLoading && (
+            <section
+              className="guest-strategy-section"
+              aria-labelledby="guest-strategies-title"
+            >
+              <div className="guest-strategy-heading">
+                <h2 id="guest-strategies-title">
+                  {t("guest.strategiesTitle")}
+                </h2>
+                <p>{t("guest.strategiesDescription")}</p>
+              </div>
+              <div
+                className="guest-strategy-grid"
+                role="group"
+                aria-label={t("guest.strategiesLabel")}
+              >
+                {GUEST_STRATEGIES.map((strategy) => (
+                  <button
+                    className={`guest-strategy-button ${strategy.action} ${
+                      presetId === strategy.id ? "active" : ""
+                    }`}
+                    key={strategy.id}
+                    type="button"
+                    onClick={() => selectPreset(strategy.id)}
+                    aria-pressed={presetId === strategy.id}
+                  >
+                    <Icon name={strategy.icon} size={19} />
+                    <span>{t(strategy.label)}</span>
+                    <Icon name="arrow-right" size={15} />
+                  </button>
+                ))}
+              </div>
+              <aside className="guest-strategy-banner">
+                <div className="guest-strategy-banner-copy">
+                  <Icon name="spark" size={19} />
+                  <div>
+                    <strong>{t("guest.signInTitle")}</strong>
+                    <span>{t("guest.signInText")}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="google-signin-button"
+                  onClick={() => window.location.assign("/api/auth/google")}
+                >
+                  <span className="google-mark" aria-hidden="true">
+                    G
+                  </span>
+                  {t("auth.googleSignIn")}
+                </button>
+              </aside>
+            </section>
+          )}
 
           <main className="content">
             <div className="top-grid">

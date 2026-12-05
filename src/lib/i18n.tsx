@@ -57,6 +57,17 @@ const en: Dictionary = {
   "app.showPercent": "Show P/L as % of {capital}",
   "app.footer":
     "OptionsLab is an educational simulator. Quotes, implied volatility and greeks are generated with a Black-Scholes model — they are not live market data.",
+  "guest.strategiesTitle": "Start with a basic strategy",
+  "guest.strategiesDescription":
+    "Choose from four common options positions to get started.",
+  "guest.strategiesLabel": "Basic options strategies",
+  "guest.buyCall": "Buy Call",
+  "guest.sellCall": "Sell Call",
+  "guest.buyPut": "Buy Put",
+  "guest.sellPut": "Sell Put",
+  "guest.signInTitle": "Sign in to unlock more options strategies and Learn",
+  "guest.signInText":
+    "Get the full strategy library and access the Learn guide after signing in.",
   "app.notAdvice": "Not investment advice.",
   "app.themeLight": "Switch to light theme",
   "app.themeDark": "Switch to dark theme",
@@ -98,6 +109,35 @@ const en: Dictionary = {
   "learn.searchPlaceholder": "Try “spot”, “premium” or “delta”",
   "learn.searchMatches": "Matches: {count}",
   "learn.searchNoResults": "No matches. Try another term.",
+  "learn.flow.title": "How the option contract flows",
+  "learn.flow.buyer": "Option buyer",
+  "learn.flow.pays": "Pays the premium",
+  "learn.flow.right": "Receives a right, not an obligation",
+  "learn.flow.seller": "Option seller",
+  "learn.flow.collects": "Collects the premium",
+  "learn.flow.obligation": "Takes on the contract obligation",
+  "learn.playground.eyebrow": "Interactive illustration",
+  "learn.playground.title": "Move the price, see the payoff",
+  "learn.playground.intro":
+    "Choose a position, then move the underlying price at expiration. Watch the payoff curve and result update.",
+  "learn.playground.position": "Choose an option position",
+  "learn.playground.currentPrice": "Underlying price",
+  "learn.playground.strike": "Strike",
+  "learn.playground.premium": "Premium",
+  "learn.playground.breakEven": "Break-even",
+  "learn.playground.strikeAxis": "Strike",
+  "learn.playground.priceAtExpiration": "Underlying price at expiration",
+  "learn.playground.chartAria":
+    "{position} payoff at expiration as underlying price changes",
+  "learn.playground.resultEven":
+    "At {price}, this position breaks even at expiration.",
+  "learn.playground.resultProfit":
+    "At {price}, this position makes {value} at expiration.",
+  "learn.playground.resultLoss":
+    "At {price}, this position loses {value} at expiration.",
+  "learn.playground.note":
+    "Illustrative example: $300,000 strike and $5,000 premium. Actual option P/L depends on market prices and contract terms; fees are excluded.",
+  "learn.playground.explore": "Explore this payoff",
 
   // --------------------------------------------------------------- Categories
   "category.bullish": "Bullish",
@@ -278,6 +318,7 @@ const en: Dictionary = {
   "controls.theme": "Theme",
   "controls.language": "Language",
   "auth.googleSignIn": "Sign in with Google",
+  "auth.profileMenu": "Open profile menu",
   "auth.settings": "Settings",
   "auth.signOut": "Sign out",
   "auth.settingsTitle": "Account settings",
@@ -343,6 +384,18 @@ const es: Dictionary = {
   "app.showPercent": "Mostrar G/P como % de {capital}",
   "app.footer":
     "OptionsLab es un simulador educativo. Las cotizaciones, la volatilidad implícita y las griegas se generan con un modelo de Black-Scholes; no son datos de mercado en vivo.",
+  "guest.strategiesTitle": "Empieza con una estrategia básica",
+  "guest.strategiesDescription":
+    "Elige una de estas cuatro posiciones habituales para empezar.",
+  "guest.strategiesLabel": "Estrategias básicas de opciones",
+  "guest.buyCall": "Comprar Call",
+  "guest.sellCall": "Vender Call",
+  "guest.buyPut": "Comprar Put",
+  "guest.sellPut": "Vender Put",
+  "guest.signInTitle":
+    "Inicia sesión para ver más estrategias y acceder a Learn",
+  "guest.signInText":
+    "Desbloquea la biblioteca completa y la guía Learn sobre opciones.",
   "app.notAdvice": "No es asesoramiento financiero.",
   "app.themeLight": "Cambiar al tema claro",
   "app.themeDark": "Cambiar al tema oscuro",
@@ -384,6 +437,35 @@ const es: Dictionary = {
   "learn.searchPlaceholder": "Prueba con «spot», «prima» o «delta»",
   "learn.searchMatches": "Coincidencias: {count}",
   "learn.searchNoResults": "No hay coincidencias. Prueba otro término.",
+  "learn.flow.title": "Cómo fluye el contrato de opción",
+  "learn.flow.buyer": "Comprador de la opción",
+  "learn.flow.pays": "Paga la prima",
+  "learn.flow.right": "Recibe un derecho, no una obligación",
+  "learn.flow.seller": "Vendedor de la opción",
+  "learn.flow.collects": "Cobra la prima",
+  "learn.flow.obligation": "Asume la obligación del contrato",
+  "learn.playground.eyebrow": "Ilustración interactiva",
+  "learn.playground.title": "Mueve el precio y observa el resultado",
+  "learn.playground.intro":
+    "Elige una posición y mueve el precio del subyacente al vencimiento. Observa cómo cambian la curva y el resultado.",
+  "learn.playground.position": "Elige una posición de opciones",
+  "learn.playground.currentPrice": "Precio del subyacente",
+  "learn.playground.strike": "Strike",
+  "learn.playground.premium": "Prima",
+  "learn.playground.breakEven": "Punto de equilibrio",
+  "learn.playground.strikeAxis": "Strike",
+  "learn.playground.priceAtExpiration": "Precio del subyacente al vencimiento",
+  "learn.playground.chartAria":
+    "Beneficio de {position} al vencimiento según cambia el precio del subyacente",
+  "learn.playground.resultEven":
+    "A {price}, la posición queda en el punto de equilibrio al vencimiento.",
+  "learn.playground.resultProfit":
+    "A {price}, esta posición gana {value} al vencimiento.",
+  "learn.playground.resultLoss":
+    "A {price}, esta posición pierde {value} al vencimiento.",
+  "learn.playground.note":
+    "Ejemplo ilustrativo: strike de $300.000 y prima de $5.000. El resultado real depende del precio de mercado y las condiciones del contrato; no incluye comisiones.",
+  "learn.playground.explore": "Explorar este resultado",
 
   // --------------------------------------------------------------- Categories
   "category.bullish": "Alcista",
@@ -565,6 +647,7 @@ const es: Dictionary = {
   "controls.theme": "Tema",
   "controls.language": "Idioma",
   "auth.googleSignIn": "Iniciar sesión con Google",
+  "auth.profileMenu": "Abrir menú del perfil",
   "auth.settings": "Ajustes",
   "auth.signOut": "Cerrar sesión",
   "auth.settingsTitle": "Ajustes de la cuenta",

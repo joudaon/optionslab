@@ -146,6 +146,7 @@ const en: LearnContent = {
   nav: [
     { id: "basics", label: "The basics" },
     { id: "scenarios", label: "The 4 scenarios" },
+    { id: "playground", label: "Payoff lab" },
     { id: "greeks", label: "Greeks & metrics" },
     { id: "faq", label: "FAQs" },
   ],
@@ -594,6 +595,7 @@ const es: LearnContent = {
   nav: [
     { id: "basics", label: "Lo básico" },
     { id: "scenarios", label: "Los 4 escenarios" },
+    { id: "playground", label: "Laboratorio de beneficios" },
     { id: "greeks", label: "Griegas y métricas" },
     { id: "faq", label: "Preguntas" },
   ],

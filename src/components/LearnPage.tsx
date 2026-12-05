@@ -3,6 +3,7 @@ import { useSettings } from "../lib/i18n";
 import {
   LEARN_CONTENT,
   type LearnContent,
+  type LearnScenario,
   type ScenarioChart,
 } from "../lib/learnContent";
 import { Icon } from "./Icon";
@@ -110,10 +111,231 @@ function MiniPayoff({ variant, label }: { variant: ScenarioChart; label: string 
   );
 }
 
+const PRICE_MIN = 250000;
+const PRICE_MAX = 350000;
+const STRIKE = 300000;
+const PREMIUM = 5000;
+const CHART = { left: 62, right: 578, top: 18, bottom: 205 };
+
+function payoffAtExpiration(position: ScenarioChart, price: number) {
+  const intrinsic =
+    position.endsWith("call")
+      ? Math.max(price - STRIKE, 0)
+      : Math.max(STRIKE - price, 0);
+  return position.startsWith("long")
+    ? intrinsic - PREMIUM
+    : PREMIUM - intrinsic;
+}
+
+interface PayoffPlaygroundProps {
+  scenarios: LearnScenario[];
+  selected: ScenarioChart;
+  price: number;
+  onSelect: (position: ScenarioChart) => void;
+  onPriceChange: (price: number) => void;
+}
+
+function PayoffPlayground({
+  scenarios,
+  selected,
+  price,
+  onSelect,
+  onPriceChange,
+}: PayoffPlaygroundProps) {
+  const { language, t } = useSettings();
+  const scenario = scenarios.find((item) => item.chart === selected) ?? scenarios[0];
+  const numberLocale = language === "es" ? "es-ES" : "en-US";
+  const money = new Intl.NumberFormat(numberLocale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+  const compactMoney = new Intl.NumberFormat(numberLocale, {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 0,
+  });
+  const points = Array.from({ length: 51 }, (_, index) => {
+    const underlying = PRICE_MIN + ((PRICE_MAX - PRICE_MIN) * index) / 50;
+    return { underlying, pnl: payoffAtExpiration(selected, underlying) };
+  });
+  const minPnl = Math.min(0, ...points.map((point) => point.pnl));
+  const maxPnl = Math.max(0, ...points.map((point) => point.pnl));
+  const padding = Math.max((maxPnl - minPnl) * 0.08, 1000);
+  const yMin = minPnl - padding;
+  const yMax = maxPnl + padding;
+  const xFor = (underlying: number) =>
+    CHART.left +
+    ((underlying - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) *
+      (CHART.right - CHART.left);
+  const yFor = (pnl: number) =>
+    CHART.bottom -
+    ((pnl - yMin) / (yMax - yMin)) * (CHART.bottom - CHART.top);
+  const payoffPath = points
+    .map(
+      (point, index) =>
+        `${index === 0 ? "M" : "L"}${xFor(point.underlying).toFixed(1)} ${yFor(point.pnl).toFixed(1)}`,
+    )
+    .join(" ");
+  const currentPnl = payoffAtExpiration(selected, price);
+  const breakEven = selected.endsWith("call")
+    ? STRIKE + PREMIUM
+    : STRIKE - PREMIUM;
+  const resultKey =
+    currentPnl === 0
+      ? "learn.playground.resultEven"
+      : currentPnl > 0
+        ? "learn.playground.resultProfit"
+        : "learn.playground.resultLoss";
+  const resultValue = money.format(Math.abs(currentPnl));
+
+  return (
+    <div className={`payoff-playground ${scenario.tone}`}>
+      <div className="playground-positions" role="group" aria-label={t("learn.playground.position")}>
+        {scenarios.map((item) => (
+          <button
+            type="button"
+            className={`playground-position ${item.side} ${
+              item.chart === selected ? "active" : ""
+            }`}
+            key={item.chart}
+            onClick={() => onSelect(item.chart)}
+            aria-pressed={item.chart === selected}
+          >
+            <Icon name={item.icon} size={19} />
+            <span>
+              <small>{item.sideLabel}</small>
+              <strong>{item.typeLabel}</strong>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="playground-main">
+        <div className="playground-stats">
+          <div>
+            <span>{t("learn.playground.currentPrice")}</span>
+            <strong>{money.format(price)}</strong>
+          </div>
+          <div>
+            <span>{t("learn.playground.strike")}</span>
+            <strong>{money.format(STRIKE)}</strong>
+          </div>
+          <div>
+            <span>{t("learn.playground.premium")}</span>
+            <strong>{money.format(PREMIUM)}</strong>
+          </div>
+          <div>
+            <span>{t("learn.playground.breakEven")}</span>
+            <strong>{money.format(breakEven)}</strong>
+          </div>
+        </div>
+
+        <svg
+          className="playground-chart"
+          viewBox="0 0 600 250"
+          role="img"
+          aria-label={t("learn.playground.chartAria", {
+            position: scenario.title,
+          })}
+        >
+          <line
+            x1={CHART.left}
+            x2={CHART.right}
+            y1={yFor(0)}
+            y2={yFor(0)}
+            className="playground-zero"
+          />
+          <line
+            x1={xFor(STRIKE)}
+            x2={xFor(STRIKE)}
+            y1={CHART.top}
+            y2={CHART.bottom}
+            className="playground-strike"
+          />
+          <line
+            x1={xFor(price)}
+            x2={xFor(price)}
+            y1={CHART.top}
+            y2={CHART.bottom}
+            className="playground-current"
+          />
+          <path d={payoffPath} className="playground-line" />
+          <circle
+            cx={xFor(price)}
+            cy={yFor(currentPnl)}
+            r="6"
+            className={`playground-point ${currentPnl >= 0 ? "profit" : "loss"}`}
+          />
+          <text x={CHART.left} y="232" className="playground-axis-label">
+            {compactMoney.format(PRICE_MIN)}
+          </text>
+          <text
+            x={xFor(STRIKE)}
+            y="232"
+            textAnchor="middle"
+            className="playground-axis-label"
+          >
+            {t("learn.playground.strikeAxis")}
+          </text>
+          <text
+            x={CHART.right}
+            y="232"
+            textAnchor="end"
+            className="playground-axis-label"
+          >
+            {compactMoney.format(PRICE_MAX)}
+          </text>
+          <text x="8" y={CHART.top + 4} className="playground-axis-label">
+            {compactMoney.format(yMax)}
+          </text>
+          <text x="8" y={yFor(0) + 4} className="playground-axis-label">
+            $0
+          </text>
+          <text x="8" y={CHART.bottom} className="playground-axis-label">
+            {compactMoney.format(yMin)}
+          </text>
+        </svg>
+
+        <label className="playground-slider-label" htmlFor="learn-price-slider">
+          <span>{t("learn.playground.priceAtExpiration")}</span>
+          <strong>{money.format(price)}</strong>
+        </label>
+        <input
+          id="learn-price-slider"
+          className="playground-slider"
+          type="range"
+          min={PRICE_MIN}
+          max={PRICE_MAX}
+          step={1000}
+          value={price}
+          onChange={(event) => onPriceChange(Number(event.target.value))}
+          aria-valuetext={money.format(price)}
+        />
+
+        <div className={`playground-result ${currentPnl >= 0 ? "profit" : "loss"}`}>
+          <Icon name={currentPnl >= 0 ? "check" : "alert"} size={18} />
+          <p>
+            {t(resultKey, {
+              price: money.format(price),
+              value: resultValue,
+            })}
+          </p>
+        </div>
+        <p className="playground-note">{t("learn.playground.note")}</p>
+      </div>
+    </div>
+  );
+}
+
 export function LearnPage({ onStart }: LearnPageProps) {
   const { language, t } = useSettings();
   const content = LEARN_CONTENT[language];
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedPosition, setSelectedPosition] =
+    useState<ScenarioChart>("long-call");
+  const [playgroundPrice, setPlaygroundPrice] = useState(320000);
   const searchItems = useMemo(() => createSearchItems(content), [content]);
   const normalizedQuery = normalizeSearchText(searchQuery.trim());
   const searchResults = normalizedQuery
@@ -338,6 +560,42 @@ export function LearnPage({ onStart }: LearnPageProps) {
           ))}
         </div>
 
+        <div className="contract-flow">
+          <h3>{t("learn.flow.title")}</h3>
+          <div className="contract-flow-visual">
+            <article className="contract-flow-party buyer">
+              <span className="contract-flow-icon">
+                <Icon name="shield" size={21} />
+              </span>
+              <div>
+                <strong>{t("learn.flow.buyer")}</strong>
+                <span>{t("learn.flow.pays")}</span>
+                <small>{t("learn.flow.right")}</small>
+              </div>
+            </article>
+            <div className="contract-flow-arrows" aria-hidden="true">
+              <span>
+                <Icon name="coin" size={15} />
+                <Icon name="arrow-right" size={15} />
+              </span>
+              <span>
+                <Icon name="contract" size={15} />
+                <Icon name="arrow-left" size={15} />
+              </span>
+            </div>
+            <article className="contract-flow-party seller">
+              <span className="contract-flow-icon">
+                <Icon name="contract" size={21} />
+              </span>
+              <div>
+                <strong>{t("learn.flow.seller")}</strong>
+                <span>{t("learn.flow.collects")}</span>
+                <small>{t("learn.flow.obligation")}</small>
+              </div>
+            </article>
+          </div>
+        </div>
+
         <div className="formula-callout">
           <span className="formula-icon">
             <Icon name="spark" size={20} />
@@ -356,6 +614,28 @@ export function LearnPage({ onStart }: LearnPageProps) {
           </span>
           <h2>{content.scenarios.title}</h2>
           <p>{content.scenarios.intro}</p>
+        </div>
+
+        <div id="playground" className="playground-section">
+          <div className="playground-heading">
+            <span className="playground-heading-icon">
+              <Icon name="chart" size={19} />
+            </span>
+            <div>
+              <span className="section-kicker">
+                {t("learn.playground.eyebrow")}
+              </span>
+              <h3>{t("learn.playground.title")}</h3>
+              <p>{t("learn.playground.intro")}</p>
+            </div>
+          </div>
+          <PayoffPlayground
+            scenarios={content.scenarios.items}
+            selected={selectedPosition}
+            price={playgroundPrice}
+            onSelect={setSelectedPosition}
+            onPriceChange={setPlaygroundPrice}
+          />
         </div>
 
         <div className="scenario-grid">
@@ -403,6 +683,17 @@ export function LearnPage({ onStart }: LearnPageProps) {
                   <Icon name="spark" size={13} /> {scenario.reward}
                 </span>
               </div>
+              <button
+                type="button"
+                className="scenario-explore"
+                onClick={() => {
+                  setSelectedPosition(scenario.chart);
+                  jump("playground");
+                }}
+              >
+                {t("learn.playground.explore")}
+                <Icon name="arrow-right" size={14} />
+              </button>
             </article>
           ))}
         </div>

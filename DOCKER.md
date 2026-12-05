@@ -79,6 +79,29 @@ docker compose up -d --build
 docker compose down
 ```
 
+## Complete deletion of the OptionsLab Docker resources
+
+Use [`docker-delete.sh`](./docker-delete.sh) to remove the OptionsLab Compose
+containers, networks, named volumes (including MySQL data), and project images.
+The script does not delete Docker resources belonging to other projects or
+local files such as `.env`.
+
+On Linux/macOS, make the script executable once and run it with confirmation:
+
+```bash
+chmod +x docker-delete.sh
+./docker-delete.sh
+```
+
+To skip the confirmation prompt, use:
+
+```bash
+./docker-delete.sh --force
+```
+
+This operation is destructive: account records, login history, saved preferences
+and all other MySQL data in the `mysql_data` volume are permanently deleted.
+
 ## Change the web port
 
 Set `HTTP_PORT` in `.env`, for example:

@@ -238,8 +238,9 @@ export function Icon({ name, size = 20, className }: IconProps) {
       )}
       {name === "settings" && (
         <>
-          <circle cx="12" cy="12" r="3" />
-          <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7Z" transform="translate(-1 -1)" />
+          <path d="M4 7h16M4 17h16" />
+          <circle cx="9" cy="7" r="2.25" fill="var(--panel)" />
+          <circle cx="15" cy="17" r="2.25" fill="var(--panel)" />
         </>
       )}
       {name === "flag-en" && (

@@ -6,10 +6,11 @@ An interactive options strategy simulator inspired by [OptionStrat](https://opti
 
 ## Features
 
-- **Options 101 tutorial**: a dedicated view explaining calls, puts, the four basic positions, the usual 100-share US equity-option multiplier, premium credits/debits, assignment, margin, the Greeks, implied volatility and FAQs.
+- **Options 101 tutorial**: available after sign-in; explains calls, puts, the four basic positions, the usual 100-share US equity-option multiplier, premium credits/debits, assignment, margin, the Greeks, implied volatility and FAQs. It includes a buyer/seller contract-flow illustration and an interactive payoff explorer with selectable positions and an underlying-price slider.
 - **Option chain** for AAPL, SPY, NVDA, TSLA, MSFT and AMZN across 6 expirations, with strikes, bid/ask, last, implied volatility, delta, volume and open interest.
+- **Guest strategy access**: visitors can try Buy Call, Sell Call, Buy Put and Sell Put. Sign in with Google to unlock the full strategy library.
 - **Black-Scholes pricing** with an implied-volatility smile/skew, generating consistent premiums and greeks (`delta`, `gamma`, `theta`, `vega`, `rho`) for every contract.
-- **Build menu with 58 strategies**: a prominent **Build** button opens a full-width library grouped by experience level (Novice, Intermediate, Advanced, Expert) and strategy family (basic, income, credit spreads, neutral, calendars, ratio spreads, synthetic, arbitrage and more). Hovering a strategy reveals a detailed panel with sentiment and risk badges (bullish/bearish, limited/unlimited profit and loss), a plain-language explanation, the leg breakdown, max profit/loss, and a live mini payoff chart with red loss and green profit zones before you apply it.
+- **Build menu with 58 strategies for signed-in users**: a prominent **Build** button opens a full-width library grouped by experience level (Novice, Intermediate, Advanced, Expert) and strategy family (basic, income, credit spreads, neutral, calendars, ratio spreads, synthetic, arbitrage and more). Hovering a strategy reveals a detailed panel with sentiment and risk badges (bullish/bearish, limited/unlimited profit and loss), a plain-language explanation, the leg breakdown, max profit/loss, and a live mini payoff chart with red loss and green profit zones before you apply it.
 - **Strategy insights**: after selecting a preset, a row of plain-language "knowledge pills" explains what the position does, the market view it needs, profit and loss, risk, time and volatility, plus a beginner tip. The copy adapts automatically to the chosen strategy and its metrics.
 - **Calendar and diagonal support**: longer-dated legs carry a `+30D` badge and are priced with Black-Scholes at the front expiration, so term-structure strategies behave correctly.
 - **Custom strategies**: add, edit and remove option or stock legs; change side, strike, quantity and entry premium. Option premiums are quoted per share and total cash is scaled by 100 shares per standard contract; the UI labels premium paid or received. Quantity and premium inputs are clamped to safe ranges.
@@ -70,13 +71,14 @@ The first login requires Google OAuth credentials. Create an OAuth 2.0 Web appli
 | `nginx.conf` | SPA fallback, API reverse proxy, gzip and cache headers. |
 | `database/init.sql` | Creates the users, login-history and sessions tables. |
 | `.dockerignore` | Keeps `node_modules`, `dist` and `.git` out of the build context. |
+| `docker-delete.sh` | Interactively removes the OptionsLab containers, networks, volumes and project images. |
 
 ## How to use it
 
 1. Pick an underlying from the market strip below the header.
 2. Choose an expiration.
-3. Open the **Build** menu in the header to browse the strategy library by level and family. Hover a strategy to see a mini payoff preview, then click to apply it.
-4. Or build a custom position:
+3. As a guest, choose one of the four basic strategies shown above the builder. Sign in with Google to browse and apply strategies from the full **Build** library.
+4. Build a custom position:
    - Click the `+` next to a call or put in the option chain to **buy** it.
    - Hold `Shift` and click `+` to **sell** it.
    - Edit side, instrument, strike, quantity or entry premium directly in the leg editor.
@@ -85,7 +87,7 @@ The first login requires Google OAuth credentials. Create an OAuth 2.0 Web appli
 7. Review max profit, max loss, break-evens, probability of profit and risk/reward in the **Risk Profile** panel, and read the **Strategy Insights** pills below the builder for a plain-language summary.
 8. Sign in with Google. Use **Settings** beside your account to choose the default language and theme; save to apply and store them for your next login.
 
-Click **Learn options** in the header (or open `/#learn`) for the bilingual Options 101 tutorial.
+After signing in, click **Learn options** in the header (or open `/#learn`) for the bilingual Options 101 tutorial.
 
 ## Tech stack
 
